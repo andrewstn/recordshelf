@@ -124,6 +124,25 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3a9 9 0 1 0 9 9"/></svg>
                         </div>
                     </div>
+                {% elif spotify_status == 'lookup_disabled' %}
+                    <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-8 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
+                        <div>
+                            <h3 class="text-white font-bold mb-1">Stream Not Cached Yet</h3>
+                            <p class="text-sm text-zinc-500">We have not cached a Spotify embed for this album yet.</p>
+                        </div>
+                        {% if user.is_staff %}
+                            <form method="POST" action="{% url 'refresh_spotify_album' discogs_id %}" class="m-0 shrink-0">
+                                {% csrf_token %}
+                                <button type="submit" class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black px-4 py-2.5 rounded-md text-xs font-bold transition cursor-pointer">
+                                    Find Spotify Embed
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="w-12 h-12 rounded-full bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center text-zinc-600 opacity-50 shrink-0">
+                                <svg class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </div>
+                        {% endif %}
+                    </div>
                 {% else %}
                     <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-8 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
                         <div>

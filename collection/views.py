@@ -4,6 +4,7 @@ from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.http import HttpResponseForbidden
 from django.utils.http import url_has_allowed_host_and_scheme
 from collection.spotify import get_spotify_album_id
 from .discogs import search_discogs, fetch_discogs_master, fetch_discogs_artist, fetch_discogs_artist_releases, search_discogs_artist
@@ -300,6 +301,50 @@ def album_detail(request, discogs_id):
         'rating_count': rating_count,
     }
     return render(request, 'album_detail.html', context)
+
+
+@login_required
+@require_POST
+def refresh_spotify_album(request, discogs_id):
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
+
+    if is_rate_limited(
+        request,
+        "collection-refresh-spotify",
+        anonymous_rate="5/m",
+        authenticated_rate="10/m",
+    ):
+        return rate_limited_response(request)
+
+    album_data = fetch_discogs_master(discogs_id)
+    if not album_data:
+        messages.error(request, "Could not retrieve album details from Discogs.")
+        return redirect('album_detail', discogs_id=discogs_id)
+
+    title = album_data.get('title', '')
+    artist_name = ''
+    if album_data.get('artists'):
+        artist_name = clean_artist_name(album_data['artists'][0].get('name', ''))
+
+    spotify_id, spotify_status = get_spotify_album_id(
+        title,
+        artist_name,
+        include_status=True,
+        allow_live_lookup=True,
+    )
+
+    if spotify_id:
+        messages.success(request, "Spotify embed found and cached.")
+    elif spotify_status == 'rate_limited':
+        messages.error(request, "Spotify is rate-limiting lookups right now. Please try again later.")
+    elif spotify_status == 'not_found':
+        messages.info(request, "No Spotify album match found.")
+    else:
+        messages.error(request, "Spotify lookup could not be completed. Please try again later.")
+
+    return redirect('album_detail', discogs_id=discogs_id)
+
 
 @login_required
 def edit_item(request, item_id):

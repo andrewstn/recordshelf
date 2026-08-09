@@ -141,6 +141,120 @@ class AlbumDetailCleanupTests(TestCase):
         self.assertContains(response, "open.spotify.com/embed/album/1KNUCVXgIxKUGiuEB8eG0i")
         mock_get_spotify_album_id.assert_not_called()
 
+    @patch("collection.views.get_spotify_album_id", return_value=(None, "lookup_disabled"))
+    @patch("collection.views.fetch_discogs_master")
+    @patch("collection.views.posthog")
+    def test_album_detail_shows_cache_only_message_without_staff_button(
+        self,
+        mock_posthog,
+        mock_fetch_discogs_master,
+        mock_get_spotify_album_id,
+    ):
+        mock_fetch_discogs_master.return_value = {
+            "title": "Charm",
+            "year": 2024,
+            "artists": [{"id": "123", "name": "Clairo"}],
+            "images": [],
+        }
+
+        response = self.client.get(reverse("album_detail", args=[456]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Stream Not Cached Yet")
+        self.assertNotContains(response, "Find Spotify Embed")
+
+    @patch("collection.views.get_spotify_album_id", return_value=(None, "lookup_disabled"))
+    @patch("collection.views.fetch_discogs_master")
+    @patch("collection.views.posthog")
+    def test_staff_album_detail_can_show_spotify_refresh_button(
+        self,
+        mock_posthog,
+        mock_fetch_discogs_master,
+        mock_get_spotify_album_id,
+    ):
+        staff = get_user_model().objects.create_user(
+            username="staff",
+            email="staff@example.com",
+            password="password123",
+            is_staff=True,
+        )
+        self.client.force_login(staff)
+        mock_fetch_discogs_master.return_value = {
+            "title": "Charm",
+            "year": 2024,
+            "artists": [{"id": "123", "name": "Clairo"}],
+            "images": [],
+        }
+
+        response = self.client.get(reverse("album_detail", args=[456]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Stream Not Cached Yet")
+        self.assertContains(response, reverse("refresh_spotify_album", args=[456]))
+        self.assertContains(response, "Find Spotify Embed")
+
+
+class RefreshSpotifyAlbumTests(TestCase):
+    album_data = {
+        "title": "Charm",
+        "year": 2024,
+        "artists": [{"id": "123", "name": "Clairo"}],
+        "images": [],
+    }
+
+    def setUp(self):
+        cache.clear()
+        self.user = get_user_model().objects.create_user(
+            username="collector",
+            email="collector@example.com",
+            password="password123",
+        )
+        self.staff = get_user_model().objects.create_user(
+            username="staff",
+            email="staff@example.com",
+            password="password123",
+            is_staff=True,
+        )
+
+    @patch("collection.views.fetch_discogs_master", return_value=album_data)
+    @patch("collection.views.get_spotify_album_id", return_value=("spotify-id", "matched"))
+    def test_refresh_spotify_album_requires_staff(self, mock_get_spotify_album_id, mock_fetch_discogs_master):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("refresh_spotify_album", args=[456]))
+
+        self.assertEqual(response.status_code, 403)
+        mock_fetch_discogs_master.assert_not_called()
+        mock_get_spotify_album_id.assert_not_called()
+
+    @patch("collection.views.fetch_discogs_master", return_value=album_data)
+    @patch("collection.views.get_spotify_album_id", return_value=("spotify-id", "matched"))
+    def test_staff_refresh_spotify_album_runs_live_lookup(self, mock_get_spotify_album_id, mock_fetch_discogs_master):
+        self.client.force_login(self.staff)
+
+        response = self.client.post(reverse("refresh_spotify_album", args=[456]))
+
+        self.assertRedirects(response, reverse("album_detail", args=[456]), fetch_redirect_response=False)
+        mock_get_spotify_album_id.assert_called_once_with(
+            "Charm",
+            "Clairo",
+            include_status=True,
+            allow_live_lookup=True,
+        )
+        messages = [str(message) for message in get_messages(response.wsgi_request)]
+        self.assertIn("Spotify embed found and cached.", messages)
+
+    @patch("collection.views.fetch_discogs_master", return_value=album_data)
+    @patch("collection.views.get_spotify_album_id", return_value=(None, "rate_limited"))
+    def test_staff_refresh_spotify_album_handles_rate_limit(self, mock_get_spotify_album_id, mock_fetch_discogs_master):
+        self.client.force_login(self.staff)
+
+        response = self.client.post(reverse("refresh_spotify_album", args=[456]))
+
+        self.assertRedirects(response, reverse("album_detail", args=[456]), fetch_redirect_response=False)
+        messages = [str(message) for message in get_messages(response.wsgi_request)]
+        self.assertIn("Spotify is rate-limiting lookups right now. Please try again later.", messages)
+
 
 class SpotifyAlbumLookupTests(TestCase):
     class Response:
