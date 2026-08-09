@@ -1361,8 +1361,10 @@
             if (inCollection) {
                 addForm.classList.add('hidden');
                 inCollectionTag.classList.remove('hidden');
+                inCollectionTag.classList.add('flex');
             } else {
                 addForm.classList.remove('hidden');
+                inCollectionTag.classList.remove('flex');
                 inCollectionTag.classList.add('hidden');
             }
 
@@ -1426,7 +1428,7 @@
             <p id="modal-variant" class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6 truncate hidden"></p>
 
             <!-- Dynamic Owner/Visitor Actions -->
-            <div id="modal-owner-actions" class="hidden flex-col gap-2">
+            <div id="modal-owner-actions" class="hidden flex flex-col gap-3">
                 <form id="modal-remove-shelf-form" method="POST" action="" class="m-0">
                     {% csrf_token %}
                     <button type="submit" class="w-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-sm font-bold py-3 rounded-md transition-colors cursor-pointer">
