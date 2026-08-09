@@ -209,9 +209,7 @@
             </div>
             {% endif %}
             {% if favorite_item %}
-            <div class="absolute -inset-4 bg-emerald-500/5 blur-2xl rounded-full opacity-60 group-hover:opacity-100 transition duration-700 pointer-events-none"></div>
-            
-            <div class="relative flex items-center gap-4 bg-zinc-950/60 backdrop-blur-md p-4 rounded-xl border border-zinc-900 shadow-2xl w-full md:w-72 hover:border-emerald-500/30 transition-colors duration-300">
+            <div class="relative flex items-center gap-4 bg-zinc-950/60 backdrop-blur-md p-4 rounded-xl border border-zinc-900 shadow-xl w-full md:w-72 hover:border-emerald-500/30 transition-colors duration-300">
                 <a href="{% url 'album_detail' favorite_item.record.discogs_id %}" class="shrink-0 block relative">
                     {% if favorite_item.record.cover_art_url %}
                         <img src="{{ favorite_item.record.cover_art_url }}" alt="{{ favorite_item.record.title }}" referrerpolicy="no-referrer" class="w-16 h-16 rounded shadow-md object-cover border border-zinc-800">
@@ -220,9 +218,8 @@
                     {% endif %}
                 </a>
                 <div class="overflow-hidden">
-                    <p class="text-emerald-400 text-[10px] font-bold uppercase tracking-widest mb-1 flex items-center gap-2 select-none">
-                        <span class="relative flex h-2 w-2 ml-1">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <p class="text-emerald-300 text-xs font-medium mb-1 flex items-center gap-2 select-none">
+                        <span class="relative flex h-2 w-2 ml-1 shrink-0">
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                         </span>
                         Currently Spinning
@@ -411,17 +408,16 @@
                     </div>
 
                     {% if favorite_item %}
-                    <div id="share-current-spin" data-title="{{ favorite_item.record.title }}" data-artist="{{ favorite_item.record.artist.name }}" class="mt-7 flex items-center gap-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/8 px-4 py-4 shadow-[0_0_40px_rgba(16,185,129,0.08)]">
-                        <div data-share-current-dot class="relative flex h-3 w-3 shrink-0">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                    <div id="share-current-spin" data-title="{{ favorite_item.record.title }}" data-artist="{{ favorite_item.record.artist.name }}" class="mt-7 flex items-center gap-4 rounded-xl border border-emerald-500/15 bg-zinc-900/50 px-4 py-4">
+                        <div data-share-current-dot class="relative flex h-2.5 w-2.5 shrink-0">
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                         </div>
                         {% if favorite_item.record.cover_art_url %}
                             <img data-share-current-image src="{% url 'share_image_proxy' %}?url={{ favorite_item.record.cover_art_url|urlencode }}" alt="{{ favorite_item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-zinc-800 shadow-lg shrink-0">
                         {% endif %}
                         <div class="min-w-0 flex-1">
-                            <p data-share-current-kicker class="text-[10px] font-black uppercase tracking-[0.24em] text-emerald-400 mb-1">CURRENTLY SPINNING</p>
-                            <p data-share-current-title class="text-base sm:text-xl font-black text-white truncate">{{ favorite_item.record.title }}</p>
+                            <p data-share-current-kicker class="text-xs font-medium text-emerald-300 mb-1">Currently Spinning</p>
+                            <p data-share-current-title class="text-base sm:text-xl font-semibold text-white truncate">{{ favorite_item.record.title }}</p>
                             <p data-share-current-artist class="text-sm text-zinc-400 truncate">{{ favorite_item.record.artist.name }}</p>
                         </div>
                     </div>
@@ -985,12 +981,8 @@
             if (currentSpin) {
                 const spinRect = relativeRect(currentSpin, cardRect);
                 const spinRadius = elementRadius(currentSpin, 16);
-                context.save();
-                context.shadowColor = 'rgba(16,185,129,0.10)';
-                context.shadowBlur = 40;
-                fillRoundedRect(context, spinRect.left, spinRect.top, spinRect.width, spinRect.height, spinRadius, 'rgba(6,78,59,0.34)');
-                context.restore();
-                strokeRoundedRect(context, spinRect.left, spinRect.top, spinRect.width, spinRect.height, spinRadius, 'rgba(16,185,129,0.22)', 1);
+                fillRoundedRect(context, spinRect.left, spinRect.top, spinRect.width, spinRect.height, spinRadius, 'rgba(24,24,27,0.72)');
+                strokeRoundedRect(context, spinRect.left, spinRect.top, spinRect.width, spinRect.height, spinRadius, 'rgba(16,185,129,0.16)', 1);
 
                 const dotRect = relativeRect(currentSpin.querySelector('[data-share-current-dot]'), cardRect);
                 if (dotRect) {
@@ -1010,7 +1002,7 @@
                 const currentTitle = currentSpin.querySelector('[data-share-current-title]');
                 const currentTitleRect = relativeRect(currentTitle, cardRect);
                 const currentTitleMaxWidth = currentTitleRect ? spinRect.right - currentTitleRect.left - 16 : undefined;
-                drawElementText(context, currentSpin.querySelector('[data-share-current-kicker]'), cardRect, { color: '#34d399' });
+                drawElementText(context, currentSpin.querySelector('[data-share-current-kicker]'), cardRect, { color: '#6ee7b7' });
                 drawElementText(context, currentTitle, cardRect, { color: '#ffffff', maxWidth: currentTitleMaxWidth });
                 drawElementText(context, currentSpin.querySelector('[data-share-current-artist]'), cardRect, { color: '#a1a1aa', maxWidth: currentTitleMaxWidth });
             }

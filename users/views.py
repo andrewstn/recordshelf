@@ -658,7 +658,7 @@ def profile_share_image(request, username):
         if cover:
             image.alpha_composite(rounded_image(cover, 82, 14), (x + 66, current_y + 23))
             info_x = x + 168
-        draw.text((info_x, current_y + 24), "CURRENTLY SPINNING", font=tiny_font, fill=(52, 211, 153, 255))
+        draw.text((info_x, current_y + 24), "Currently Spinning", font=tiny_font, fill=(110, 231, 183, 255))
         draw.text((info_x, current_y + 52), fit_text(draw, favorite_item.record.title, body_bold_font, 720), font=body_bold_font, fill=(255, 255, 255, 255))
         draw.text((info_x, current_y + 92), fit_text(draw, favorite_item.record.artist.name, body_font, 720), font=body_font, fill=(161, 161, 170, 255))
         grid_y = 552
