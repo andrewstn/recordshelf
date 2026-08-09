@@ -211,7 +211,7 @@ class VerifiedLoginViewTests(TestCase):
         self.assertTrue(self.recordshelf.following.filter(pk=self.user.pk).exists())
         messages = [str(message) for message in get_messages(response.wsgi_request)]
         self.assertIn(
-            "You're now following @recordshelf for featured shelves, community picks, and records worth spinning. To begin, check out the 'Getting Started' page.",
+            "You're now following @recordshelf. To begin, check out the Getting Started page.",
             messages,
         )
 
@@ -229,7 +229,7 @@ class VerifiedLoginViewTests(TestCase):
         self.assertFalse(self.recordshelf.following.filter(pk=self.user.pk).exists())
         messages = [str(message) for message in get_messages(response.wsgi_request)]
         self.assertNotIn(
-            "You're now following @recordshelf for featured shelves, community picks, and records worth spinning. To begin, check out the 'Getting Started' page.",
+            "You're now following @recordshelf. To begin, check out the Getting Started page.",
             messages,
         )
 
@@ -370,11 +370,11 @@ class LinkEmbedTests(TestCase):
 
         self.assertContains(
             response,
-            '<meta property="og:title" content="recordshelf | Find records. Share shelves. Spin your favorites.">',
+            '<meta property="og:title" content="recordshelf | Track records and share your shelf.">',
         )
         self.assertContains(
             response,
-            "Build your collection, show off your shelf, and discover what other collectors are spinning.",
+            "Track your records, build a shelf, and see what other collectors are listening to.",
         )
         self.assertContains(response, '<meta property="og:image:height" content="1200">')
         self.assertContains(response, reverse("site_share_image"))
@@ -386,7 +386,7 @@ class LinkEmbedTests(TestCase):
         self.assertContains(response, f'<title>@{self.user.username} - recordshelf</title>')
         self.assertContains(
             response,
-            '<meta property="og:title" content="recordshelf | Find records. Share shelves. Spin your favorites.">',
+            '<meta property="og:title" content="recordshelf | Track records and share your shelf.">',
         )
         self.assertContains(response, f"Check out @{self.user.username}'s vinyl collection on recordshelf.")
         self.assertContains(response, reverse("profile_embed_image", args=[self.user.username]))
@@ -418,7 +418,7 @@ class OnboardingTests(TestCase):
     def test_new_user_sees_live_checklist_on_getting_started_page(self, mock_capture):
         response = self.client.get(reverse("getting_started"))
 
-        self.assertContains(response, "Set up your shelf")
+        self.assertContains(response, "Get started")
         self.assertContains(response, "0 of 6 steps complete")
         self.assertContains(response, "Customize your profile")
         self.user.refresh_from_db()
@@ -428,7 +428,7 @@ class OnboardingTests(TestCase):
     def test_landing_page_stays_clean_for_authenticated_user(self):
         response = self.client.get(reverse("home"))
 
-        self.assertNotContains(response, "Set up your shelf")
+        self.assertNotContains(response, "Get started")
         self.assertContains(response, "Getting Started 0/6")
 
     def test_anonymous_user_does_not_see_checklist_or_nav_link(self):
@@ -436,7 +436,7 @@ class OnboardingTests(TestCase):
 
         response = self.client.get(reverse("home"))
 
-        self.assertNotContains(response, "Set up your shelf")
+        self.assertNotContains(response, "Get started")
         self.assertNotContains(response, "Getting Started")
 
     def test_getting_started_requires_login(self):
@@ -476,7 +476,7 @@ class OnboardingTests(TestCase):
 
         response = self.client.get(reverse("home"))
 
-        self.assertNotContains(response, "Set up your shelf")
+        self.assertNotContains(response, "Get started")
         self.user.refresh_from_db()
         self.assertIsNotNone(self.user.onboarding_completed_at)
         mock_capture.assert_called_once_with(self.user, "onboarding_completed")
