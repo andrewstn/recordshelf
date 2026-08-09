@@ -1299,7 +1299,9 @@
         const discogsId = button.getAttribute('data-discogs');
         const itemId = button.getAttribute('data-item-id');
 
-        document.getElementById('modal-title').textContent = title;
+        const titleElement = document.getElementById('modal-title');
+        titleElement.textContent = title;
+        titleElement.href = `/collection/album/${discogsId}/`;
         
         const artistElement = document.getElementById('modal-artist');
         if (artistId) {
@@ -1419,7 +1421,7 @@
 
         <!-- Info & Actions -->
         <div class="p-6 relative -mt-6">
-            <h3 id="modal-title" class="text-2xl font-black text-white leading-tight mb-1 truncate"></h3>
+            <a id="modal-title" href="#" class="block text-2xl font-black text-white hover:text-emerald-400 leading-tight mb-1 truncate transition"></a>
             <p id="modal-artist" class="text-zinc-400 font-medium mb-1 truncate"></p>
             <p id="modal-variant" class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6 truncate hidden"></p>
 
