@@ -76,7 +76,7 @@ def get_onboarding_checklist(user):
     step_content = [
         ('profile-picture', 'Customize your profile', 'Add a photo so your shelf feels like yours.'),
         ('tagline', 'Add a tagline', 'Share a quick note about your taste.'),
-        ('collection', 'Add your first record', 'Search the catalog and start your crate.'),
+        ('collection', 'Add your first record', 'Search the catalog and start your collection.'),
         ('shelf', 'Place a record on your shelf', 'Choose up to six records to feature publicly.'),
         ('current-spin', "Set what's currently spinning", "Show collectors what's on your turntable right now."),
         ('rating', 'Rate a record', 'Add your first 1-5 star rating.'),

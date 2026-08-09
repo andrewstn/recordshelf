@@ -192,7 +192,7 @@ def send_account_deletion_email(request, user):
         "Open the link below, then use the confirmation button to delete your account:",
         deletion_url,
         "",
-        "This will permanently remove your profile, crate, shelf, wantlist, follows, and activity.",
+        "This will permanently remove your profile, collection, shelf, wishlist, follows, and activity.",
         "If you did not request this, you can ignore this email and your account will remain active.",
     ])
     EmailMessage(

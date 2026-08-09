@@ -374,7 +374,7 @@ class LinkEmbedTests(TestCase):
         )
         self.assertContains(
             response,
-            "Build your crate, show off your shelf, and discover what other collectors are spinning.",
+            "Build your collection, show off your shelf, and discover what other collectors are spinning.",
         )
         self.assertContains(response, '<meta property="og:image:height" content="1200">')
         self.assertContains(response, reverse("site_share_image"))

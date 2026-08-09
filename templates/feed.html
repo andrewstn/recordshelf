@@ -91,9 +91,9 @@
                             {% elif activity.activity_type == 'SHELF' %}
                                 <span class="text-brand">shelved a record</span>
                             {% elif activity.activity_type == 'WISHLIST' %}
-                                <span class="text-purple-400">added to their wantlist</span>
+                                <span class="text-purple-400">added to their wishlist</span>
                             {% else %}
-                                added to their crate
+                                added to their collection
                             {% endif %}
                         </span>
                         
@@ -145,7 +145,7 @@
         {% empty %}
             <!-- Empty State -->
             <div class="text-center bg-zinc-900/30 border border-zinc-800 border-dashed rounded-2xl p-16">
-                <p class="text-zinc-500 mb-4 text-lg">No spins yet. Follow a few collectors or add records to your crate.</p>
+                <p class="text-zinc-500 mb-4 text-lg">No spins yet. Follow a few collectors or add records to your collection.</p>
                 {% if request.user.is_authenticated %}
                     <a href="{% url 'search' %}" class="bg-white text-zinc-950 px-6 py-2 rounded-md font-bold hover:bg-zinc-200 transition text-sm">Find Records</a>
                 {% else %}
