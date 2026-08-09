@@ -38,6 +38,7 @@ if not SECRET_KEY:
 # Spotify Keys
 SPOTIFY_CLIENT_ID = os.environ.get('SPOTIFY_CLIENT_ID')
 SPOTIFY_CLIENT_SECRET = os.environ.get('SPOTIFY_CLIENT_SECRET')
+SPOTIFY_LIVE_LOOKUP_ON_ALBUM_DETAIL = os.environ.get('SPOTIFY_LIVE_LOOKUP_ON_ALBUM_DETAIL', 'False') == 'True'
 
 def env_list(name):
     return [value.strip() for value in os.getenv(name, '').split(',') if value.strip()]

@@ -232,6 +232,7 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 - `DISCOGS_API_TOKEN`: Required for Discogs search and record metadata.
 - `SPOTIFY_CLIENT_ID`: Optional Spotify client ID.
 - `SPOTIFY_CLIENT_SECRET`: Optional Spotify client secret.
+- `SPOTIFY_LIVE_LOOKUP_ON_ALBUM_DETAIL`: Optional. Defaults to `False` so public album pages use cached/manual Spotify IDs without triggering live Spotify searches.
 
 ### Email
 

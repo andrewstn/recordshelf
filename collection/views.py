@@ -1,5 +1,6 @@
 import posthog
 from config.analytics import posthog_distinct_id
+from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -263,7 +264,12 @@ def album_detail(request, discogs_id):
         spotify_id = spotify_override
         spotify_status = 'manual'
     else:
-        spotify_id, spotify_status = get_spotify_album_id(title, artist_name, include_status=True)
+        spotify_id, spotify_status = get_spotify_album_id(
+            title,
+            artist_name,
+            include_status=True,
+            allow_live_lookup=settings.SPOTIFY_LIVE_LOOKUP_ON_ALBUM_DETAIL,
+        )
     
     # Calculate average rating
     average_rating = None

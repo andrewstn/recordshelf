@@ -10,7 +10,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from .discogs import fetch_discogs_master, search_discogs
-from .spotify import get_spotify_album_id
+from .spotify import RATE_LIMIT_CACHE_KEY, _album_cache_key, get_spotify_album_id
 from .models import Artist, CollectionItem, Record
 from .services import get_or_create_record
 from .utils import clean_artist_name
@@ -87,7 +87,12 @@ class AlbumDetailCleanupTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Clairo")
         self.assertNotContains(response, "Clairo (2)")
-        mock_get_spotify_album_id.assert_called_once_with("Charm", "Clairo", include_status=True)
+        mock_get_spotify_album_id.assert_called_once_with(
+            "Charm",
+            "Clairo",
+            include_status=True,
+            allow_live_lookup=False,
+        )
 
     @patch("collection.views.get_spotify_album_id")
     @patch("collection.views.fetch_discogs_master")
@@ -204,6 +209,32 @@ class SpotifyAlbumLookupTests(TestCase):
         self.assertEqual(get_spotify_album_id("Blonde", "Frank Ocean", include_status=True), (None, "rate_limited"))
 
         self.assertEqual(mock_get.call_count, 1)
+
+    @override_settings(SPOTIFY_CLIENT_ID="client", SPOTIFY_CLIENT_SECRET="secret")
+    @patch("collection.spotify.requests.get")
+    @patch("collection.spotify.requests.post")
+    def test_cached_album_id_is_returned_even_when_search_is_rate_limited(self, mock_post, mock_get):
+        cache_key = _album_cache_key("Frank Ocean", "Blonde")
+        cache.set(cache_key, "3mH6qwIy9crq0I9YQbOuDf")
+        cache.set(RATE_LIMIT_CACHE_KEY, True, 3600)
+
+        self.assertEqual(
+            get_spotify_album_id("Blonde", "Frank Ocean", include_status=True),
+            ("3mH6qwIy9crq0I9YQbOuDf", "matched"),
+        )
+        mock_post.assert_not_called()
+        mock_get.assert_not_called()
+
+    @override_settings(SPOTIFY_CLIENT_ID="client", SPOTIFY_CLIENT_SECRET="secret")
+    @patch("collection.spotify.requests.get")
+    @patch("collection.spotify.requests.post")
+    def test_cache_only_lookup_does_not_call_spotify_search(self, mock_post, mock_get):
+        self.assertEqual(
+            get_spotify_album_id("Charm", "Clairo", include_status=True, allow_live_lookup=False),
+            (None, "lookup_disabled"),
+        )
+        mock_post.assert_not_called()
+        mock_get.assert_not_called()
 
 
 class DiscogsCachingTests(TestCase):

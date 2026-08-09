@@ -91,27 +91,33 @@ def _search_album(search_url, token, query):
     return items[0]["id"], "matched"
 
 
-def get_spotify_album_id(album_title, artist_name, include_status=False):
+def _album_cache_key(clean_artist, clean_title):
+    cache_hash = hashlib.sha256(f"{clean_artist.lower()}:{clean_title.lower()}".encode("utf-8")).hexdigest()
+    return f"spotify:v2:album:{cache_hash}"
+
+
+def get_spotify_album_id(album_title, artist_name, include_status=False, allow_live_lookup=True):
     """Fetches the Spotify Album ID using the title and artist."""
-    
-    if not getattr(settings, 'SPOTIFY_CLIENT_ID', None) or not getattr(settings, 'SPOTIFY_CLIENT_SECRET', None):
-        return _result(status="credentials_missing", include_status=include_status)
-
-    if cache.get(RATE_LIMIT_CACHE_KEY):
-        return _result(status="rate_limited", include_status=include_status)
-
     # Clean the Discogs data! 
     # Discogs sends "Michael Jackson (2)". This regex strips the " (2)" away.
     clean_artist = re.sub(r'\s\(\d+\)$', '', artist_name).strip()
     # Strip things like "(25th Anniversary Edition)" from titles if present
     clean_title = re.sub(r'\s\([^)]+\)$', '', album_title).strip()
-    cache_hash = hashlib.sha256(f"{clean_artist.lower()}:{clean_title.lower()}".encode("utf-8")).hexdigest()
-    cache_key = f"spotify:v2:album:{cache_hash}"
+    cache_key = _album_cache_key(clean_artist, clean_title)
     cached_album_id = cache.get(cache_key)
     if cached_album_id is not None:
         if cached_album_id == NO_SPOTIFY_MATCH:
             return _result(status="not_found", include_status=include_status)
         return _result(cached_album_id, "matched", include_status)
+
+    if not getattr(settings, 'SPOTIFY_CLIENT_ID', None) or not getattr(settings, 'SPOTIFY_CLIENT_SECRET', None):
+        return _result(status="credentials_missing", include_status=include_status)
+
+    if not allow_live_lookup:
+        return _result(status="lookup_disabled", include_status=include_status)
+
+    if cache.get(RATE_LIMIT_CACHE_KEY):
+        return _result(status="rate_limited", include_status=include_status)
 
     token = _get_access_token()
     if not token:
