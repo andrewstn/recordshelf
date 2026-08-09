@@ -42,7 +42,7 @@
         </a>
         <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-3 md:gap-y-0 md:gap-x-6 text-sm font-medium">
             <a href="{% url 'search' %}" {% if active_nav_section == 'search' %}aria-current="page"{% endif %} class="inline-flex h-10 items-center border-b-2 leading-none transition-colors {% if active_nav_section == 'search' %}border-emerald-400 text-emerald-400{% else %}border-transparent text-zinc-400 hover:text-white{% endif %}"><span class="relative -top-px">Search</span></a>
-            <a href="{% url 'user_directory' %}" {% if active_nav_section == 'community' %}aria-current="page"{% endif %} class="inline-flex h-10 items-center border-b-2 leading-none transition-colors {% if active_nav_section == 'community' %}border-emerald-400 text-emerald-400{% else %}border-transparent text-zinc-400 hover:text-white{% endif %}"><span class="relative -top-px">Collectors</span></a>
+            <a href="{% url 'user_directory' %}" {% if active_nav_section == 'community' %}aria-current="page"{% endif %} class="inline-flex h-10 items-center border-b-2 leading-none transition-colors {% if active_nav_section == 'community' %}border-emerald-400 text-emerald-400{% else %}border-transparent text-zinc-400 hover:text-white{% endif %}"><span class="relative -top-px">Community</span></a>
             <a href="{% url 'feed' %}" {% if active_nav_section == 'feed' %}aria-current="page"{% endif %} class="inline-flex h-10 items-center border-b-2 leading-none transition-colors {% if active_nav_section == 'feed' %}border-emerald-400 text-emerald-400{% else %}border-transparent text-zinc-400 hover:text-white{% endif %}"><span class="relative -top-px">Activity Feed</span></a>
             
             {% if user.is_authenticated %}

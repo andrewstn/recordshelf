@@ -340,7 +340,7 @@
             <div class="flex gap-8">
                 <a href="?tab=collection" class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
                     {% if current_tab != 'wishlist' %}text-white border-emerald-500{% else %}text-zinc-600 border-transparent hover:text-zinc-400{% endif %}">
-                    Your Collection
+                    {% if request.user == profile_user %}Your Collection{% else %}Collection{% endif %}
                 </a>
                 <a href="?tab=wishlist" class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
                     {% if current_tab == 'wishlist' %}text-white border-emerald-500{% else %}text-zinc-600 border-transparent hover:text-zinc-400{% endif %}">
@@ -350,7 +350,7 @@
             
             <div class="flex items-center gap-4 mb-2">
                 <div class="relative">
-                    <input type="text" id="collection-search" placeholder="Search your collection..." value="{{ search_query }}" class="bg-zinc-950 border border-zinc-900 text-zinc-300 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full px-3 py-1.5 placeholder-zinc-600 transition-colors">
+                    <input type="text" id="collection-search" placeholder="{% if request.user == profile_user %}Search your collection...{% else %}Search collection...{% endif %}" value="{{ search_query }}" class="bg-zinc-950 border border-zinc-900 text-zinc-300 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full px-3 py-1.5 placeholder-zinc-600 transition-colors">
                 </div>
                 <div class="flex bg-zinc-950 rounded-lg p-1 border border-zinc-900">
                     <button onclick="setGrid()" id="btn-grid" class="px-3 py-1 rounded-md bg-zinc-900 text-white text-xs font-bold transition cursor-pointer">Grid</button>
