@@ -16,6 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.urls import reverse_lazy
+from django.contrib.auth.views import PasswordResetConfirmView
 from django.views.generic import TemplateView
 from django.conf import settings
 from django.conf.urls.static import static
@@ -26,6 +28,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('robots.txt', robots_txt, name='robots_txt'),
     path('v/<uidb64>/<token>/', user_views.verify_email, name='verify_email_short'),
+    path('r/<uidb64>/<token>/', PasswordResetConfirmView.as_view(
+        template_name='registration/password_reset_confirm.html',
+        success_url=reverse_lazy('password_reset_complete'),
+    ), name='password_reset_confirm_short'),
     path('d/<uidb64>/<token>/', user_views.confirm_delete_account, name='confirm_delete_account_short'),
     path('share.png', user_views.site_share_image, name='site_share_image'),
     path('accounts/', include('users.urls')),

@@ -4,6 +4,7 @@ from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages import get_messages
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.template.loader import render_to_string
 from django.urls import resolve, reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
@@ -64,6 +65,23 @@ class ResendSupportEmailTests(SimpleTestCase):
                 body="Hello support.",
                 reply_to="sender@example.com",
             )
+
+
+class PasswordResetEmailTemplateTests(SimpleTestCase):
+    def test_password_reset_email_uses_short_reset_url(self):
+        user = Mock()
+        user.get_username.return_value = "swag"
+
+        body = render_to_string("registration/password_reset_email.txt", {
+            "user": user,
+            "protocol": "http",
+            "domain": "localhost:8000",
+            "uid": "MTQ",
+            "token": "dd224q-f96986221eaf76723a3638b98f5d8",
+        })
+
+        self.assertIn("http://localhost:8000/r/MTQ/dd224q-f96986221eaf76723a3638b98f5d8/", body)
+        self.assertNotIn("/accounts/reset/", body)
 
 
 class NavbarActiveStateTests(SimpleTestCase):
