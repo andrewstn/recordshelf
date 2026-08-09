@@ -5,7 +5,7 @@
     
     <div class="mb-12 text-center">
         <h1 class="text-4xl font-black text-white mb-4">Find Your Records</h1>
-        <p class="text-zinc-400 mb-8">Search Discogs-powered album data to start building your crate.</p>
+        <p class="text-zinc-400 mb-8">Search by artist, album, or release.</p>
         
         <form method="GET" action="{% url 'search' %}" class="max-w-2xl mx-auto relative">
             <input 
@@ -86,7 +86,7 @@
                         {% if item.id|stringformat:"s" in user_collection_ids %}
                             <button disabled class="mt-auto w-full bg-zinc-900/50 text-zinc-500 font-semibold py-2 rounded-md cursor-not-allowed border border-zinc-800 flex items-center justify-center gap-2 text-sm">
                                 <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                In Crate
+                                In Collection
                             </button>
                         {% else %}
                             <form method="POST" action="{% url 'add_record' %}" class="mt-auto">
@@ -94,7 +94,7 @@
                                 <input type="hidden" name="discogs_id" value="{{ item.id }}">
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <button type="submit" class="w-full bg-zinc-800 hover:bg-brand hover:text-zinc-950 text-white font-semibold py-2 rounded-md transition cursor-pointer text-sm">
-                                    + Add to Crate
+                                    + Add to Collection
                                 </button>
                             </form>
                         {% endif %}
@@ -132,7 +132,7 @@
 
     {% else %}
         <div class="flex justify-between items-end mb-6 border-b border-zinc-800 pb-4 mt-8">
-            <h2 class="text-xl font-bold text-zinc-100">Popular in the Community</h2>
+            <h2 class="text-xl font-bold text-zinc-100">Popular with Collectors</h2>
         </div>
 
         {% if popular_records %}
@@ -165,7 +165,7 @@
                         {% if record.discogs_id|stringformat:"s" in user_collection_ids %}
                             <button disabled class="mt-auto w-full bg-zinc-900/50 text-zinc-500 font-semibold py-2 rounded-md cursor-not-allowed border border-zinc-800 flex items-center justify-center gap-2 text-sm">
                                 <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                In Crate
+                                In Collection
                             </button>
                         {% else %}
                             <form method="POST" action="{% url 'add_record' %}" class="mt-auto">
@@ -173,7 +173,7 @@
                                 <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <button type="submit" class="w-full bg-zinc-800 hover:bg-brand hover:text-zinc-950 text-white font-semibold py-2 rounded-md transition cursor-pointer text-sm">
-                                    + Add to Crate
+                                    + Add to Collection
                                 </button>
                             </form>
                         {% endif %}
@@ -186,7 +186,7 @@
             </div>
         {% else %}
             <div class="text-center py-16 bg-zinc-900/30 border border-zinc-800 border-dashed rounded-xl">
-                <p class="text-zinc-500 text-lg">The community hasn't logged any records yet. Be the first!</p>
+                <p class="text-zinc-500 text-lg">No records have been logged yet.</p>
             </div>
         {% endif %}
     {% endif %}

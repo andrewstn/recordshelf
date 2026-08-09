@@ -91,7 +91,7 @@ class VerifiedLoginView(LoginView):
         if is_first_login and establish_recordshelf_mutual_follow(user):
             messages.info(
                 self.request,
-                "You're now following @recordshelf for featured shelves, community picks, and records worth spinning. To begin, check out the 'Getting Started' page.",
+                "You're now following @recordshelf. To begin, check out the Getting Started page.",
             )
         return response
 
@@ -192,7 +192,7 @@ def send_account_deletion_email(request, user):
         "Open the link below, then use the confirmation button to delete your account:",
         deletion_url,
         "",
-        "This will permanently remove your profile, crate, shelf, wantlist, follows, and activity.",
+        "This will permanently remove your profile, collection, shelf, wishlist, follows, and activity.",
         "If you did not request this, you can ignore this email and your account will remain active.",
     ])
     EmailMessage(
@@ -658,7 +658,7 @@ def profile_share_image(request, username):
         if cover:
             image.alpha_composite(rounded_image(cover, 82, 14), (x + 66, current_y + 23))
             info_x = x + 168
-        draw.text((info_x, current_y + 24), "CURRENTLY SPINNING", font=tiny_font, fill=(52, 211, 153, 255))
+        draw.text((info_x, current_y + 24), "Currently Spinning", font=tiny_font, fill=(110, 231, 183, 255))
         draw.text((info_x, current_y + 52), fit_text(draw, favorite_item.record.title, body_bold_font, 720), font=body_bold_font, fill=(255, 255, 255, 255))
         draw.text((info_x, current_y + 92), fit_text(draw, favorite_item.record.artist.name, body_font, 720), font=body_font, fill=(161, 161, 170, 255))
         grid_y = 552
@@ -921,7 +921,7 @@ def social_feed(request):
             'user', 'record', 'record__artist'
         )[:50]
         feed_title = "Global Activity"
-        feed_subtitle = "See what the community is spinning right now."
+        feed_subtitle = "See recent activity from collectors."
         
     return render(request, 'feed.html', {
         'activities': activities,

@@ -51,7 +51,7 @@
     
     <div class="mb-12 text-center">
         <h1 class="text-4xl font-black text-white mb-4">Community</h1>
-        <p class="text-zinc-400 mb-8">Find collectors, explore shelves, and see what everyone is spinning.</p>
+        <p class="text-zinc-400 mb-8">Find collectors, browse shelves, and see what people are listening to.</p>
         
         <form method="GET" action="{% url 'user_directory' %}" class="max-w-2xl mx-auto relative">
             <input type="text" name="q" value="{{ query }}" placeholder="Search by username..." 
@@ -99,7 +99,7 @@
                             <div class="w-10 h-10 rounded bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-600 shrink-0">No Cover</div>
                         {% endif %}
                         <div class="min-w-0 overflow-hidden pr-2">
-                            <p class="text-brand text-[10px] font-bold uppercase tracking-widest mb-0.5">Currently Spinning</p>
+                            <p class="text-emerald-300 text-xs font-medium mb-0.5">Currently Spinning</p>
                             <p class="current-spin-marquee text-sm font-bold text-white leading-tight" title="{{ directory_user.favorite_record.title }}">
                                 <span class="current-spin-marquee__text">{{ directory_user.favorite_record.title }}</span>
                             </p>
@@ -129,7 +129,7 @@
                     </form>
                 {% else %}
                     <a href="{% url 'signup' %}" class="block w-full text-center py-2 rounded-md font-bold transition text-sm bg-white text-zinc-950 hover:bg-zinc-200 border border-white">
-                        Join to Follow
+                        Sign up to follow
                     </a>
                 {% endif %}
             </div>
