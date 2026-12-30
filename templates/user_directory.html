@@ -48,7 +48,7 @@
                             {% include 'partials/art.html' with record=directory_user.favorite_record %}
                         </a>
                         <div class="min-w-0 overflow-hidden pr-2">
-                            <p class="spin-label text-brand uppercase mb-1">Currently Spinning</p>
+                            <p class="spin-label">Currently spinning</p>
                             <a href="{% detail_url 'album_detail' directory_user.favorite_record.discogs_id %}" class="spin-title block font-bold hover:text-brand">{{ directory_user.favorite_record.title }}</a>
                             <a class="text-zinc-400 hover:text-brand" href="{% if directory_user.favorite_record.artist.discogs_id %}{% url 'artist_detail' directory_user.favorite_record.artist.discogs_id %}{% else %}{% url 'sync_artist' directory_user.favorite_record.artist_id %}{% endif %}">{{ directory_user.favorite_record.artist.name }}</a>
                         </div>

@@ -114,6 +114,7 @@ class AlbumDetailCleanupTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "open.spotify.com/embed/album/3mH6qwIy9crq0I9YQbOuDf")
+        self.assertContains(response, 'title="Listen to Blonde on Spotify"')
         mock_get_spotify_album_id.assert_not_called()
 
     @patch("collection.views.get_spotify_album_id")

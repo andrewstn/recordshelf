@@ -105,16 +105,14 @@
             {% if spotify_id or user.is_staff %}
             <div class="mb-12">
                 {% if spotify_id %}
-                    <div class="relative w-full rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10 bg-zinc-900">
-                        <iframe 
-                                src="https://open.spotify.com/embed/album/{{ spotify_id }}?utm_source=generator&theme=0" 
-                                width="100%" 
-                                height="352" 
-                                frameBorder="0" 
-                                allowfullscreen="" 
-                                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
-                                loading="lazy" 
-                                class="w-full block">
+                    <div class="spotify-embed shadow-2xl">
+                        <iframe title="Listen to {{ album.title }} on Spotify"
+                                src="https://open.spotify.com/embed/album/{{ spotify_id }}?utm_source=generator&theme=0"
+                                width="100%"
+                                height="352"
+                                allowfullscreen
+                                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                                loading="lazy">
                         </iframe>
                     </div>
                 {% elif spotify_status == 'lookup_disabled' %}

@@ -563,7 +563,6 @@ def profile_share_image(request, username):
     # Match the 920px print card at 2x. The social logo has its own renderer.
     paper, mint, carbon, quiet = "#f3ead6", "#4ce49a", "#151512", "#bdb9ac"
     handle = load_share_font(96, "anton-400")
-    heading = load_share_font(32, "anton-400")
     small = load_share_font(28)
     body = load_share_font(32, weight=400)
     title = load_share_font(32)
@@ -602,8 +601,9 @@ def profile_share_image(request, username):
         draw.rectangle((left, 418, right, 614), fill="#20201c", outline="#224d37", width=2)
         draw.ellipse((128, 506, 148, 526), fill=mint)
         jacket(record, 180, 452, 128)
-        draw.text((340, 440), "CURRENTLY SPINNING", font=heading, fill=mint)
-        draw.text((340, 493), fit_text(draw, record.title, title, 1360), font=title, fill=paper)
+        draw.text((340, 440), "Currently spinning", font=title, fill=mint)
+        spin_title = load_share_font(40)
+        draw.text((340, 493), fit_text(draw, record.title, spin_title, 1360), font=spin_title, fill=paper)
         draw.text((340, 544), fit_text(draw, record.artist.name, body, 1360), font=body, fill=quiet)
 
     edge = grid_y - 32

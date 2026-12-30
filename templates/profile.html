@@ -106,12 +106,7 @@
                     {% include 'partials/art.html' with record=favorite_item.record %}
                 </a>
                 <div class="overflow-hidden">
-                    <p class="text-emerald-300 text-xs font-medium mb-1 flex items-center gap-2 select-none">
-                        <span class="relative flex h-2 w-2 ml-1 shrink-0">
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                        </span>
-                        Currently Spinning
-                    </p>
+                    <p class="spin-label select-none">Currently spinning</p>
                     <a href="{% detail_url 'album_detail' favorite_item.record.discogs_id %}" class="spin-title hover:text-emerald-400 transition text-sm font-bold text-white block leading-tight" title="{{ favorite_item.record.title }}">
                         {{ favorite_item.record.title }}
                     </a>
@@ -263,8 +258,8 @@
                             <span class="card-img paper"></span>
                         {% endif %}
                         <div class="min-w-0 flex-1">
-                            <p data-share-current-kicker class="text-xs font-medium text-emerald-300 mb-1">Currently Spinning</p>
-                            <p data-share-current-title class="text-base sm:text-xl font-semibold text-white truncate">{{ favorite_item.record.title }}</p>
+                            <p data-share-current-kicker class="spin-label">Currently spinning</p>
+                            <p data-share-current-title class="text-[17px] md:text-xl font-bold text-white truncate">{{ favorite_item.record.title }}</p>
                             <p data-share-current-artist class="text-sm text-zinc-400 truncate">{{ favorite_item.record.artist.name }}</p>
                         </div>
                     </div>
@@ -652,7 +647,7 @@
 
             context.save();
             context.font = options.font || computedStyle.font;
-            context.fillStyle = options.color || '#f3ead6';
+            context.fillStyle = options.color || computedStyle.color;
             context.textAlign = align === 'right' ? 'right' : align === 'center' ? 'center' : 'left';
             context.textBaseline = 'top';
 
@@ -769,9 +764,9 @@
                 const currentTitle = currentSpin.querySelector('[data-share-current-title]');
                 const currentTitleRect = relativeRect(currentTitle, cardRect);
                 const currentTitleMaxWidth = currentTitleRect ? spinRect.right - currentTitleRect.left - 16 : undefined;
-                drawElementText(context, currentSpin.querySelector('[data-share-current-kicker]'), cardRect, { color: '#6ee7b7' });
+                drawElementText(context, currentSpin.querySelector('[data-share-current-kicker]'), cardRect);
                 drawElementText(context, currentTitle, cardRect, { color: '#f3ead6', maxWidth: currentTitleMaxWidth });
-                drawElementText(context, currentSpin.querySelector('[data-share-current-artist]'), cardRect, { color: '#a1a1aa', maxWidth: currentTitleMaxWidth });
+                drawElementText(context, currentSpin.querySelector('[data-share-current-artist]'), cardRect, { maxWidth: currentTitleMaxWidth });
             }
 
             const tab = shareCard.querySelector('[data-share-top-label]');

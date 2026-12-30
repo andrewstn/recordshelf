@@ -159,10 +159,9 @@
 .spin {padding:0;border:0;box-shadow:none;background:none;backdrop-filter:none;width:clamp(265px,32vw,470px);gap:22px}
 .spin>a {isolation:isolate}
 .spin>a>* {width:72px;height:auto;aspect-ratio:1;border-radius:2px;border:0}
-.spin p {font:400 17px/1.2 Anton,sans-serif;text-transform:uppercase;letter-spacing:.025em;color:var(--mint);margin-bottom:.45em}
-.spin p>span {display:none}
+.shop .spin-label {font:700 16px/1.3 Kreon,serif;letter-spacing:.01em;color:var(--mint);margin-bottom:4px}
 .spin .spin-title {white-space:normal;font:bold 20px/1.3 Kreon,serif}
-.spin>div>a:last-child {font-size:clamp(16px,1.3vw,20px);color:var(--paper)}
+.spin>div>a:last-child {font-size:clamp(16px,1.3vw,20px);color:var(--color-zinc-400)}
 .shelf-tools,.shelf-tools>div:last-child,.catalog-tools {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .shelf-tools {align-items:end;padding-inline:.4vw;margin-bottom:-4px}
 .shelf-tools>div:first-child {align-self:end}
@@ -229,17 +228,20 @@ body.share-shelf-active .responses {visibility:hidden}
     .divider {padding-inline:12px}
     .copy-details {font-size:15px}
 }
+@media(min-width:768px) and (max-width:1023px){
+    .identity h1.long-handle {font-size:30px}
+}
 @media(max-width:767px){
     .identity {gap:18px;margin-bottom:24px}
     .identity>div:first-child {align-items:start;width:100%}
     .identity h1 {font-size:clamp(32px,10vw,54px);text-wrap:balance}
     .identity h1.long-handle {font-size:clamp(27px,7.5vw,40px)}
     .identity p {font-size:17px;margin-bottom:9px}
-    .counts {gap:5px 10px}
+    .counts {gap:5px 8px}
     .counts>* {font-size:14px}
     .spin {width:100%;gap:18px}
     .spin>a>* {width:64px}
-    .spin p {font-size:15px;margin:0 0 2px}
+    .shop .spin-label {font-size:15px}
     .spin .spin-title {font-size:17px}
     .shelf-slot {width:calc((100% - 2 * var(--gap))/3)}
     #shelf-container {row-gap:16px}
@@ -298,9 +300,10 @@ html:has(#shelf-modal[open]) {overflow:hidden}
 #modal-details-link:hover {text-decoration:underline}
 #modal-title {padding-bottom:6px}
 #modal-variant {font-size:16px;color:var(--mint)}
-#modal-shelf button::after,#modal-spin button::after,#modal-edit::after {content:"+";margin-left:auto;color:var(--mint);font-size:21px;line-height:1}
+#modal-shelf button::after,#modal-spin button::after {content:"+";margin-left:auto;color:var(--mint);font-size:21px;line-height:1}
 #owner-actions button.active::after {content:"−"}
-#modal-edit::after {content:"↗";font-size:18px}
+#modal-edit {font-size:18px}
+#modal-edit span {margin-left:auto;color:var(--mint);line-height:1}
 #modal-remove {font-size:18px}
 #modal-remove button {display:inline-flex;justify-content:center;width:auto;min-height:44px;border:none;padding-inline:14px}
 #modal-remove button:first-of-type {color:var(--carbon);background:var(--mint)}
@@ -328,6 +331,8 @@ html:has(#shelf-modal[open]) {overflow:hidden}
 @media(min-width:1024px) {
     [data-artist-photo]+.artist-releases {grid-column:span 8}
 }
+.spotify-embed {border-radius:12px;overflow:hidden;background:#121212}
+.spotify-embed iframe {display:block;width:100%;border:0;border-radius:inherit}
 .release-art img,.artist .sticky img {border-radius:1px;object-fit:contain}
 .release .rounded-full:not(svg) {border-radius:2px}
 .track {border-radius:0;font-variant-numeric:tabular-nums;gap:18px}
@@ -341,8 +346,11 @@ html:has(#shelf-modal[open]) {overflow:hidden}
     display:grid;place-items:center;position:relative;flex:none;width:var(--avatar-size);height:var(--avatar-size);
     border-radius:50%;overflow:hidden;background:#34352e;color:var(--mint);font:700 26px/1 Kreon,serif;
 }
+@media(min-width:360px) {
+    .identity .avatar {--avatar-size:76px;font-size:31px}
+}
 @media(min-width:1024px) {
-    .identity .avatar {--avatar-size:96px;font-size:39px}
+    .identity .avatar {--avatar-size:112px;font-size:46px}
 }
 .avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .activity-group {display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;padding-top:22px;border-top:1px solid var(--line)}
@@ -377,7 +385,6 @@ html:has(#shelf-modal[open]) {overflow:hidden}
 .share-record-card {width:calc((100% - 40px)/3)}
 #share-shelf-card [data-share-record-art] {box-shadow:none;border:none;border-radius:0}
 #share-current-spin :is(.card-img,img) {width:64px;flex:none;height:64px;border-radius:0}
-#share-current-spin [data-share-current-kicker] {font:400 16px/1.2 Anton,sans-serif;text-transform:uppercase}
 @media(max-width:767px) {
     #share-shelf-card [data-share-content] {padding:16px 0}
     #share-shelf-card [data-share-header] {gap:8px}
@@ -447,5 +454,4 @@ html:has(#shelf-modal[open]) {overflow:hidden}
 }
 .shop .form-panel.danger {border-top-color:var(--color-red-400)}
 .shop .people h2 {font-size:clamp(22px,2vw,30px)}
-.shop .people .spin-label {font:400 16px/1.25 Anton,sans-serif;letter-spacing:.02em}
 .shop .people .spin-label+div a:not(.spin-title) {font-size:15px}

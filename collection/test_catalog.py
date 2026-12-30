@@ -43,6 +43,7 @@ class CatalogTests(TestCase):
         self.assertNotContains(response, 'id="shelf-container"')
         self.assertContains(response, 'id="shelf-modal"', count=1)
         self.assertContains(response, 'data-is-owner="true"')
+        self.assertContains(response, 'Edit Variant / Rate', count=1)
         self.assertContains(response, 'data-shelved="false"')
         self.assertContains(response, reverse("edit_item", args=[self.copy.id]))
         self.assertContains(response, "★ 4/5")
@@ -53,6 +54,7 @@ class CatalogTests(TestCase):
         self.client.force_login(self.visitor)
         response = self.client.get(self.profile)
         self.assertContains(response, 'id="modal-add"')
+        self.assertNotContains(response, 'Edit Variant / Rate')
         for name in ("edit_item", "remove_item", "toggle_shelf", "toggle_favorite"):
             url = reverse(name, args=[self.copy.id])
             self.assertNotContains(response, url)
