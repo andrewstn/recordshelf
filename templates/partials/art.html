@@ -1,0 +1,5 @@
+{% if record.cover_art_url %}
+    <img class="card-img" src="{{ record.cover_art_url }}" alt="{{ record.title }}" referrerpolicy="no-referrer" draggable="false">
+{% else %}
+    <span class="card-img paper" role="img" aria-label="No artwork for {{ record.title }}"></span>
+{% endif %}

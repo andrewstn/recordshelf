@@ -1,5 +1,8 @@
 {% extends 'base.html' %}
+{% load catalog %}
 {% load humanize %}
+
+{% block title %}{{ feed_title }} — recordshelf{% endblock %}
 
 {% block content %}
 <div class="journal max-w-2xl mx-auto py-12">
@@ -20,24 +23,16 @@
     <!-- Activity Feed Loop -->
     <div class="space-y-6">
         {% for activity in activities %}
-            <div class="bg-zinc-900/50 border {% if activity.activity_type == 'FAVORITE' %}border-emerald-500/30{% else %}border-zinc-800{% endif %} p-5 rounded-xl flex items-start gap-4 transition hover:bg-zinc-800/80">
-                
-                <!-- User Avatar -->
-                <a href="{% url 'profile' activity.user.username %}" class="shrink-0">
-                    {% if activity.user.profile_picture %}
-                        <img src="{{ activity.user.profile_picture.url }}" class="w-12 h-12 rounded-full object-cover border-2 border-zinc-700">
-                    {% else %}
-                        <div class="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center text-lg font-bold text-zinc-500 border-2 border-zinc-700">
-                            {{ activity.user.username|make_list|first|upper }}
-                        </div>
-                    {% endif %}
-                </a>
-
-                <!-- Activity Content -->
-                <div class="grow min-w-0">
-                    <p class="text-zinc-300 text-sm mb-2">
-                        <a href="{% url 'profile' activity.user.username %}" class="font-bold text-white hover:text-brand transition">@{{ activity.user.username }}</a>
-                        
+            {% ifchanged activity.user_id activity.created_at|date:"Y-m-d" %}
+                {% if not forloop.first %}</div></article>{% endif %}
+                <article class="activity-group">
+                    <a href="{% url 'profile' activity.user.username %}">
+                        {% include 'partials/avatar.html' with person=activity.user %}
+                    </a>
+                    <div class="min-w-0">
+                    <a href="{% url 'profile' activity.user.username %}" class="font-bold hover:text-brand">@{{ activity.user.username }}</a>
+            {% endifchanged %}
+                    <p class="text-zinc-300 mt-3 mb-2">
                         <!-- Color code the action -->
                         <span class="text-zinc-500">
                             {% if activity.activity_type == 'FAVORITE' %}
@@ -52,50 +47,29 @@
                         </span>
                         
                         <!-- Time ago -->
-                        <span class="text-zinc-600 text-xs ml-2">&middot; {{ activity.created_at|timesince }} ago</span>
+                        <time class="text-zinc-600 text-sm block" datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|naturaltime }}</time>
                     </p>
 
                     <!-- The Record That Was Actioned -->
                     <div class="flex items-center gap-4 bg-zinc-950/50 p-3 rounded-lg border border-zinc-800/50 hover:border-zinc-700 transition group w-full max-w-full">
-                        <a href="{% url 'album_detail' activity.record.discogs_id %}" class="shrink-0 block">
-                            {% if activity.record.cover_art_url %}
-                                <img src="{{ activity.record.cover_art_url }}" referrerpolicy="no-referrer" class="w-14 h-14 rounded shadow object-cover transition-transform">
-                            {% else %}
-                                <div class="w-14 h-14 rounded bg-zinc-800 flex items-center justify-center text-xs text-zinc-600">No Cover</div>
-                            {% endif %}
+                        <a href="{% detail_url 'album_detail' activity.record.discogs_id %}" class="shrink-0 block mini-art" aria-label="{{ activity.record.title }}">
+                            {% include 'partials/art.html' with record=activity.record %}
                         </a>
                         
                         <div class="min-w-0 overflow-hidden pr-4">
-                            <a href="{% url 'album_detail' activity.record.discogs_id %}" class="block min-w-0">
+                            <a href="{% detail_url 'album_detail' activity.record.discogs_id %}" class="block min-w-0">
                                 <h4 class="spin-title text-md font-bold text-white leading-tight group-hover:text-brand transition" title="{{ activity.record.title }}">
                                     {{ activity.record.title }}
                                 </h4>
                             </a>
                             {% if activity.record.artist.discogs_id %}
-                                <a href="{% url 'artist_detail' activity.record.artist.discogs_id %}" class="text-sm text-zinc-400 truncate hover:text-brand transition block">{{ activity.record.artist.name }}</a>
+                                <a href="{% detail_url 'artist_detail' activity.record.artist.discogs_id %}" class="text-sm text-zinc-400 truncate hover:text-brand transition block">{{ activity.record.artist.name }}</a>
                             {% else %}
-                                <a href="{% url 'sync_artist' activity.record.artist.id %}" class="text-sm text-zinc-400 truncate hover:text-brand transition block" title="Sync this artist from Discogs">{{ activity.record.artist.name }}</a>
+                                <a href="{% detail_url 'sync_artist' activity.record.artist.id %}" class="text-sm text-zinc-400 truncate hover:text-brand transition block" title="Sync this artist from Discogs">{{ activity.record.artist.name }}</a>
                             {% endif %}
                         </div>
                     </div>
-                </div>
-                
-                <!-- Action Icon -->
-               <div class="ml-auto shrink-0 hidden sm:block">
-                    {% if activity.activity_type == 'FAVORITE' %}
-                        <svg class="w-7 h-7 text-emerald-400/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
-                    
-                    {% elif activity.activity_type == 'SHELF' %}
-                        <svg class="w-7 h-7 text-brand/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-                    
-                    {% elif activity.activity_type == 'WISHLIST' %}
-                        <svg class="w-7 h-7 text-purple-400/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
-                    
-                    {% else %}
-                        <svg class="w-7 h-7 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    {% endif %}
-                </div>
-            </div>
+            {% if forloop.last %}</div></article>{% endif %}
         {% empty %}
             <!-- Empty State -->
             <div class="text-center bg-zinc-900/30 border border-zinc-800 border-dashed rounded-2xl p-16">

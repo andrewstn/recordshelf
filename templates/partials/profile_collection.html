@@ -1,136 +1,30 @@
-{% if current_tab == 'wishlist' %}
-    {% for record in wishlist_items %}
-    <div class="record-card flex flex-col">
-        <a href="{% url 'album_detail' record.discogs_id %}" aria-label="{{ record.title }}" class="block mb-4 overflow-hidden rounded-lg">
-            {% if record.cover_art_url %}
-                <img alt="{{ record.title }}" src="{{ record.cover_art_url }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover shadow-md card-img transition duration-300">
-            {% else %}
-                <div class="w-full aspect-square bg-zinc-900 flex items-center justify-center text-zinc-700 card-img border border-zinc-800">No Cover</div>
-            {% endif %}
-        </a>
-        <div class="card-text flex flex-col grow">
-            <a href="{% url 'album_detail' record.discogs_id %}" class="hover:text-emerald-400 transition block max-w-full">
-                <h3 class="text-base font-bold text-white leading-tight mb-1 truncate">{{ record.title }}</h3>
-            </a>
-            {% if record.artist.discogs_id %}
-                <a href="{% url 'artist_detail' record.artist.discogs_id %}" class="text-xs text-zinc-500 truncate hover:text-emerald-400 transition block mb-4">{{ record.artist.name }}</a>
-            {% else %}
-                <a href="{% url 'sync_artist' record.artist.id %}" class="text-xs text-zinc-500 truncate hover:text-emerald-400 transition block mb-4" title="Sync this artist from Discogs">{{ record.artist.name }}</a>
-            {% endif %}
-            {% if request.user == profile_user %}
-                <div class="mt-auto pt-3 border-t border-zinc-900/60 grid grid-cols-2 gap-1.5">
-                    <form method="POST" action="{% url 'add_record' %}" class="m-0 p-0 col-span-1">
-                        {% csrf_token %}
-                        <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
-                        <input type="hidden" name="next" value="{% url 'profile' profile_user.username %}?tab=wishlist">
-                        <button type="submit" class="w-full text-center text-[10px] py-1.5 rounded-sm transition cursor-pointer font-bold bg-zinc-950 text-emerald-500 hover:bg-emerald-950/30 hover:text-emerald-400 border border-zinc-900/50 hover:border-emerald-900/50">
-                            Add to Collection
-                        </button>
-                    </form>
-                    <form method="POST" action="{% url 'toggle_wishlist' %}" class="m-0 p-0 col-span-1">
-                        {% csrf_token %}
-                        <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
-                        <input type="hidden" name="next" value="{% url 'profile' profile_user.username %}?tab=wishlist">
-                        <button type="submit" class="w-full text-center text-[10px] py-1.5 rounded-sm transition cursor-pointer font-bold bg-zinc-950 text-red-500 hover:bg-red-950/30 hover:text-red-400 border border-zinc-900/50 hover:border-red-900/50">
-                            Remove
-                        </button>
-                    </form>
-                </div>
-            {% endif %}
-        </div>
+{% for entry in page_obj %}
+    {% if current_tab == 'wishlist' %}
+        {% include 'partials/record_card.html' with record=entry %}
+    {% else %}
+        {% include 'partials/record_card.html' with record=entry.record item=entry %}
+    {% endif %}
+{% empty %}
+    <div class="col-span-full py-12 text-center">
+        {% if search_query %}
+            <p>No matches in {% if request.user == profile_user %}your{% else %}@{{ profile_user.username }}’s{% endif %} {{ current_tab }}</p>
+            <a class="catalog-link" data-page href="{% querystring q=None page=None %}#collection">Clear search</a>
+        {% elif request.user == profile_user %}
+            <p>Your {{ current_tab }} is empty.</p>
+            <a class="catalog-link" href="{% url 'search' %}">Find a record</a>
+        {% else %}
+            <p>@{{ profile_user.username }}’s {{ current_tab }} is empty.</p>
+        {% endif %}
     </div>
-    {% empty %}
-    <p class="text-zinc-600 col-span-full py-16 text-center border border-dashed border-zinc-900 rounded-xl text-sm">Nothing on this wishlist yet. Add records you're hunting for.</p>
-    {% endfor %}
-{% else %}
-    {% for item in full_collection %}
-    <div class="record-card flex flex-col">
-        <a href="{% url 'album_detail' item.record.discogs_id %}" aria-label="{{ item.record.title }}" class="block mb-4 overflow-hidden rounded-lg">
-            {% if item.record.cover_art_url %}
-                <img alt="{{ item.record.title }}" src="{{ item.record.cover_art_url }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover shadow-md card-img transition duration-300">
-            {% else %}
-                <div class="w-full aspect-square bg-zinc-900 flex items-center justify-center text-zinc-700 card-img border border-zinc-800">No Cover</div>
-            {% endif %}
-        </a>
-        
-        <div class="card-text flex flex-col grow">
-            <a href="{% url 'album_detail' item.record.discogs_id %}" class="hover:text-emerald-400 transition block max-w-full">
-                <h3 class="text-base font-bold text-white leading-tight mb-1 truncate">{{ item.record.title }}</h3>
-            </a>
-            {% if item.record.artist.discogs_id %}
-                <a href="{% url 'artist_detail' item.record.artist.discogs_id %}" class="text-xs text-zinc-500 truncate hover:text-emerald-400 transition block mb-3">{{ item.record.artist.name }}</a>
-            {% else %}
-                <a href="{% url 'sync_artist' item.record.artist.id %}" class="text-xs text-zinc-500 truncate hover:text-emerald-400 transition block mb-3" title="Sync this artist from Discogs">{{ item.record.artist.name }}</a>
-            {% endif %}
-            
-            <div class="flex items-center justify-between text-[11px] font-bold mt-auto pt-3 border-t border-zinc-900/60">
-                <span class="text-zinc-400 truncate max-w-30">{{ item.variant_description|default:"" }}</span>
-                {% if item.rating %}
-                    <span class="text-emerald-400 tracking-wider">
-                        {% for i in "12345"|make_list %}{% if forloop.counter <= item.rating %}★{% else %}☆{% endif %}{% endfor %}
-                    </span>
-                {% endif %}
-            </div>
-
-            {% if request.user == profile_user %}
-                <div class="mt-3 pt-3 border-t border-zinc-900/60 grid grid-cols-2 gap-1.5">
-                    <form method="POST" action="{% url 'toggle_shelf' item.id %}" class="m-0 p-0 col-span-1">
-                        {% csrf_token %}
-                        <button type="submit" aria-pressed="{% if item.record.id in owner_shelf_record_ids %}true{% else %}false{% endif %}" class="shelf-action w-full text-center py-1.5 rounded-sm transition cursor-pointer
-                            {% if item.record.id in owner_shelf_record_ids %}
-                                bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 hover:bg-zinc-900
-                            {% else %}
-                                bg-zinc-950 text-zinc-500 hover:bg-zinc-900 border border-zinc-900
-                            {% endif %}">
-                            {% if item.record.id in owner_shelf_record_ids %}Shelved{% else %}Shelf{% endif %}
-                        </button>
-                    </form>
-
-                    <form method="POST" action="{% url 'toggle_favorite' item.id %}" class="m-0 p-0 col-span-1">
-                        {% csrf_token %}
-                        <button type="submit" class="w-full text-center text-[10px] py-1.5 rounded-sm transition cursor-pointer font-bold border
-                            {% if favorite_record_id == item.record.id %}
-                                bg-emerald-500 text-black border-transparent hover:bg-emerald-400
-                            {% else %}
-                                bg-zinc-950 border-zinc-900 text-zinc-600 hover:bg-zinc-900 hover:text-zinc-300
-                            {% endif %}">
-                            {% if favorite_record_id == item.record.id %}★ Spinning{% else %}Spin{% endif %}
-                        </button>
-                    </form>
-
-                    <a href="{% url 'edit_item' item.id %}" class="w-full text-center text-zinc-500 hover:text-white bg-zinc-950 py-1.5 rounded-sm transition text-[10px] font-bold border border-zinc-900 col-span-1">
-                        Edit/Rate
-                    </a>
-                    
-                    <form method="POST" action="{% url 'remove_item' item.id %}" class="m-0 p-0 col-span-1" onsubmit="return confirm('Are you sure you want to remove this copy from your collection?');">
-                        {% csrf_token %}
-                        <button type="submit" class="w-full text-center text-[10px] py-1.5 rounded-sm transition cursor-pointer font-bold bg-zinc-950 text-red-500 hover:bg-red-950/30 hover:text-red-400 border border-zinc-900/50 hover:border-red-900/50">
-                            Remove
-                        </button>
-                    </form>
-                </div>
-            {% endif %}
-        </div>
-    </div>
-    {% empty %}
-    <p class="text-zinc-600 col-span-full py-16 text-center border border-dashed border-zinc-900 rounded-xl text-sm">Your collection is empty. Search for a record to start building your shelf.</p>
-    {% endfor %}
-{% endif %}
-
+{% endfor %}
 {% if page_obj.has_other_pages %}
-<div class="col-span-full mt-6 mb-2 flex justify-center">
-    <div class="flex gap-2">
-        {% if page_obj.has_previous %}
-            <button onclick="loadPage({{ page_obj.previous_page_number }})" class="px-3 py-1 bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-sm text-xs font-bold transition cursor-pointer">Previous</button>
-        {% endif %}
-        
-        <span class="px-3 py-1 bg-zinc-950 text-zinc-500 border border-zinc-900 rounded-md text-xs font-bold">
-            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-        </span>
-        
-        {% if page_obj.has_next %}
-            <button onclick="loadPage({{ page_obj.next_page_number }})" class="px-3 py-1 bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-sm text-xs font-bold transition cursor-pointer">Next</button>
-        {% endif %}
-    </div>
+<div class="col-span-full mt-6 mb-2 flex gap-3 justify-center items-center">
+    {% if page_obj.has_previous %}
+        <a data-page class="catalog-link" href="{% querystring page=page_obj.previous_page_number %}#collection">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a data-page class="catalog-link" href="{% querystring page=page_obj.next_page_number %}#collection">Next</a>
+    {% endif %}
 </div>
 {% endif %}

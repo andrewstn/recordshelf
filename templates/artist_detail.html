@@ -1,35 +1,27 @@
 {% extends 'base.html' %}
+{% load catalog %}
 
-{% block title %}{{ artist.name }} - recordshelf{% endblock %}
+{% block title %}{{ artist.name }} — recordshelf{% endblock %}
 
 {% block content %}
 <div class="artist max-w-6xl mx-auto py-4 md:py-8">
 
-    <a href="javascript:history.back()" class="text-sm font-medium text-zinc-500 hover:text-white transition-colors flex items-center gap-2 mb-8 w-max">
-        &larr; Back to results
-    </a>
+    {% back_link as back %}
+    <a href="{{ back.0 }}" class="catalog-link mb-5">← {{ back.1 }}</a>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
 
-        <div class="lg:col-span-4">
-            <div class="sticky top-24">
-                <div class="mb-6 relative group">
-                    {% if artist.image_url %}
-                        <img src="{{ artist.image_url }}" alt="{{ artist.name }}" referrerpolicy="no-referrer" class="relative w-full aspect-square object-cover rounded-xl shadow-2xl shadow-black/50 ring-1 ring-white/10">
-                    {% else %}
-                        <div class="relative w-full aspect-square bg-zinc-900 rounded-xl flex items-center justify-center text-zinc-600 ring-1 ring-white/10">
-                            <span class="text-sm font-medium">No Image Available</span>
-                        </div>
-                    {% endif %}
+        {% if artist.image_url %}
+            <div class="lg:col-span-4" data-artist-photo>
+                <div class="sticky top-24">
+                    <img src="{{ artist.image_url }}" alt="{{ artist.name }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover">
                 </div>
-
             </div>
-        </div>
+        {% endif %}
 
-        <div class="lg:col-span-8 flex flex-col">
-
+        <div class="artist-releases flex flex-col">
             <div class="mb-10">
-                <p class="divider mb-4">Artist</p>
+                <p class="section-label mb-4">Artist</p>
                 <h1 class="text-4xl md:text-6xl md:leading-tight font-black text-white mb-5 tracking-tight">{{ artist.name }}</h1>
 
                 <p class="text-sm font-medium text-zinc-400">{{ collector_count }} record{{ collector_count|pluralize }} collected here</p>
@@ -44,15 +36,15 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                         {% for item in releases %}
                             <div class="catalog-entry flex flex-col">
-                                <a href="{% url 'album_detail' item.id %}" class="block mb-4">
+                                <a href="{% detail_url 'album_detail' item.id %}" class="block mb-4">
                                     {% if item.cover_image and "spacer.gif" not in item.cover_image %}
                                         <img src="{{ item.cover_image }}" alt="{{ item.title }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover rounded-md shadow-lg hover:opacity-80 transition">
                                     {% else %}
-                                        <div class="w-full aspect-square bg-zinc-800 rounded-md flex items-center justify-center text-zinc-600 hover:bg-zinc-700 transition">No Cover</div>
+                                        <span class="paper card-img" role="img" aria-label="Artwork unavailable"></span>
                                     {% endif %}
                                 </a>
 
-                                <a href="{% url 'album_detail' item.id %}" class="hover:text-brand transition cursor-pointer">
+                                <a href="{% detail_url 'album_detail' item.id %}" class="hover:text-brand transition cursor-pointer">
                                     <h3 class="text-md font-bold text-white leading-tight mb-1">{{ item.title }}</h3>
                                 </a>
                                 <p class="text-sm text-zinc-400 mb-4">{{ item.year|default:"Unknown Year" }}</p>
@@ -74,35 +66,38 @@
                                         </form>
                                     {% endif %}
                                 {% else %}
-                                    <a href="{% url 'login' %}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to Add</a>
+                                    {% url 'album_detail' item.id as selected_album %}
+                                    <a href="{% url 'login' %}?next={{ selected_album|urlencode }}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to save</a>
                                 {% endif %}
                             </div>
                         {% endfor %}
                     </div>
 
-                    {% if pagination.pages > 1 %}
-                        <div class="mt-12 flex justify-center items-center gap-4">
-                            {% if pagination.page > 1 %}
-                                <a href="?page={{ pagination.page|add:'-1' }}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:border-emerald-500/40 hover:text-emerald-300 hover:bg-zinc-800 transition font-medium">
-                                    &larr; Previous
-                                </a>
-                            {% endif %}
-
-                            <span class="text-zinc-500 font-medium">Page {{ pagination.page }} of {{ pagination.pages }}</span>
-
-                            {% if pagination.page < pagination.pages %}
-                                <a href="?page={{ pagination.page|add:'1' }}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:border-emerald-500/40 hover:text-emerald-300 hover:bg-zinc-800 transition font-medium">
-                                    Next &rarr;
-                                </a>
-                            {% endif %}
-                        </div>
-                    {% endif %}
-
+                {% elif releases_failed %}
+                    <p>Couldn’t load releases from Discogs. <a class="catalog-link" href="{{ request.get_full_path }}">Try again</a></p>
+                {% elif pagination.pages > 1 or pagination.items %}
+                    <p>No main releases on this page.</p>
                 {% else %}
-                    <div class="py-8 text-center border border-dashed border-zinc-800 rounded-xl bg-zinc-900/20">
-                        <p class="text-zinc-500 text-sm">No releases found for this artist.</p>
+                    <p>No releases found for this artist.</p>
+                {% endif %}
+                {% if pagination.pages > 1 %}
+                    <div class="mt-12 flex justify-center items-center gap-4">
+                        {% if pagination.page > 1 %}
+                            <a href="{% querystring page=pagination.page|add:'-1' %}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:border-emerald-500/40 hover:text-emerald-300 hover:bg-zinc-800 transition font-medium">
+                                &larr; Previous
+                            </a>
+                        {% endif %}
+
+                        <span class="text-zinc-500 font-medium">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+
+                        {% if pagination.page < pagination.pages %}
+                            <a href="{% querystring page=pagination.page|add:'1' %}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:border-emerald-500/40 hover:text-emerald-300 hover:bg-zinc-800 transition font-medium">
+                                Next &rarr;
+                            </a>
+                        {% endif %}
                     </div>
                 {% endif %}
+
             </div>
 
         </div>

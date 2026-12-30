@@ -108,7 +108,7 @@ def fetch_discogs_artist_releases(artist_id, page=1):
     if data:
         # filter out roles like Appearance? role=Main
         return data.get("releases", []), data.get("pagination", {})
-    return [], {}
+    return None, {}
 
 
 def search_discogs_artist(name):

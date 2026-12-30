@@ -1,4 +1,7 @@
 {% extends 'base.html' %}
+{% load catalog %}
+
+{% block title %}{{ list_type }} · @{{ profile_user.username }} — recordshelf{% endblock %}
 
 {% block content %}
 <div class="people max-w-5xl mx-auto py-8">
@@ -31,13 +34,7 @@
             
             <div class="flex items-start justify-between mb-4">
                 <a href="{% url 'profile' u.username %}" class="flex items-center gap-4 hover:opacity-80 transition">
-                    {% if u.profile_picture %}
-                        <img src="{{ u.profile_picture.url }}" class="w-14 h-14 rounded-full object-cover border-2 border-zinc-800">
-                    {% else %}
-                        <div class="w-14 h-14 rounded-full bg-zinc-800 flex items-center justify-center text-xl font-bold text-zinc-500 border-2 border-zinc-700">
-                            {{ u.username|make_list|first|upper }}
-                        </div>
-                    {% endif %}
+                    {% include 'partials/avatar.html' with person=u %}
                     
                     <div>
                         <h3 class="text-lg font-bold text-white leading-tight">@{{ u.username }}</h3>
@@ -56,19 +53,15 @@
                 
                 {% if u.favorite_record %}
                     <div class="flex items-center gap-3">
-                        {% if u.favorite_record.cover_art_url %}
-                            <img src="{{ u.favorite_record.cover_art_url }}" class="w-10 h-10 rounded object-cover shadow-md border border-zinc-800 shrink-0">
-                        {% else %}
-                            <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-zinc-600 text-[10px] border border-zinc-700 shrink-0">No Art</div>
-                        {% endif %}
+                        <a class="mini-art" href="{% detail_url 'album_detail' u.favorite_record.discogs_id %}" aria-label="{{ u.favorite_record.title }}">
+                            {% include 'partials/art.html' with record=u.favorite_record %}
+                        </a>
                         <div class="min-w-0 overflow-hidden">
-                            <p class="spin-title text-sm font-bold text-white leading-tight" title="{{ u.favorite_record.title }}">
-                                {{ u.favorite_record.title }}
-                            </p>
+                            <a href="{% detail_url 'album_detail' u.favorite_record.discogs_id %}" class="spin-title block font-bold hover:text-brand">{{ u.favorite_record.title }}</a>
                             {% if u.favorite_record.artist.discogs_id %}
-                                <a href="{% url 'artist_detail' u.favorite_record.artist.discogs_id %}" class="text-xs text-zinc-400 truncate hover:text-emerald-400 transition block">{{ u.favorite_record.artist.name }}</a>
+                                <a href="{% detail_url 'artist_detail' u.favorite_record.artist.discogs_id %}" class="text-xs text-zinc-400 truncate hover:text-emerald-400 transition block">{{ u.favorite_record.artist.name }}</a>
                             {% else %}
-                                <a href="{% url 'sync_artist' u.favorite_record.artist.id %}" class="text-xs text-zinc-400 truncate hover:text-emerald-400 transition block" title="Sync this artist from Discogs">{{ u.favorite_record.artist.name }}</a>
+                                <a href="{% detail_url 'sync_artist' u.favorite_record.artist.id %}" class="text-xs text-zinc-400 truncate hover:text-emerald-400 transition block" title="Sync this artist from Discogs">{{ u.favorite_record.artist.name }}</a>
                             {% endif %}
                         </div>
                     </div>

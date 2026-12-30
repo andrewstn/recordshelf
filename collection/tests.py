@@ -144,7 +144,7 @@ class AlbumDetailCleanupTests(TestCase):
     @patch("collection.views.get_spotify_album_id", return_value=(None, "lookup_disabled"))
     @patch("collection.views.fetch_discogs_master")
     @patch("collection.views.posthog")
-    def test_album_detail_shows_cache_only_message_without_staff_button(
+    def test_album_detail_hides_cache_internals_from_public(
         self,
         mock_posthog,
         mock_fetch_discogs_master,
@@ -160,7 +160,7 @@ class AlbumDetailCleanupTests(TestCase):
         response = self.client.get(reverse("album_detail", args=[456]))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Stream Not Cached Yet")
+        self.assertNotContains(response, "Stream Not Cached Yet")
         self.assertNotContains(response, "Find Spotify Embed")
 
     @patch("collection.views.get_spotify_album_id", return_value=(None, "lookup_disabled"))

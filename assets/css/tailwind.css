@@ -6,11 +6,11 @@
 @source "../../users";
 
 @theme {
-    --font-sans: "Kreon";
-    --font-mono: "Kreon";
-    --font-body: "Kreon";
-    --font-heading: "Kreon";
-    --font-display: "Kreon";
+    --font-sans: "Kreon", serif;
+    --font-mono: "Kreon", serif;
+    --font-body: "Kreon", serif;
+    --font-heading: "Kreon", serif;
+    --font-display: "Kreon", serif;
     --font-weight-black: 700;
     --tracking-tight: 0;
     --tracking-tighter: 0;

@@ -1,0 +1,10 @@
+<span class="avatar" role="img" aria-label="@{{ person.username }}" {% if share %}data-share-profile-fallback{% endif %}>
+    {{ person.username|first|upper }}
+    {% if person.profile_picture %}
+        {% if share %}
+            <img data-share-profile-image src="{% url 'profile_picture_proxy' person.username %}" crossorigin="anonymous" alt="" width="64" height="64">
+        {% else %}
+            <img src="{{ person.profile_picture.url }}" alt="" width="64" height="64">
+        {% endif %}
+    {% endif %}
+</span>

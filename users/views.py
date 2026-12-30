@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 import posthog
 import requests
 from config.analytics import posthog_distinct_id
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse, reverse_lazy
@@ -389,21 +389,16 @@ def share_image_proxy(request):
     content_type, content = fetched_image
     return HttpResponse(content, content_type=content_type)
 
-def load_share_font(size, bold=False):
-    paths = [
-        "/System/Library/Fonts/SFNS.ttf",
-        "/System/Library/Fonts/HelveticaNeue.ttc",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf" if bold else "/System/Library/Fonts/Supplemental/Arial.ttf",
-    ]
-    for path in paths:
-        try:
-            return ImageFont.truetype(path, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+def load_share_font(size, face="kreon-latin-wght-normal", weight=700):
+    """Use the same local type as the preview, including Kreon's variable weight."""
+    try:
+        font = ImageFont.truetype(str(settings.BASE_DIR / "static" / "fonts" / f"{face}.woff2"), size)
+        if face.startswith("kreon"):
+            font.set_variation_by_axes([weight])
+        return font
+    except OSError:  # FreeType builds without WOFF2 support
+        return ImageFont.load_default(size=size)
+
 
 def text_width(draw, text, font):
     box = draw.textbbox((0, 0), text, font=font)
@@ -444,14 +439,6 @@ def wrap_text(draw, text, font, max_width, max_lines=2):
 
     return lines
 
-def rounded_image(image, size, radius):
-    fitted = ImageOps.fit(image.convert("RGB"), (size, size), method=Image.Resampling.LANCZOS)
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size, size), radius=radius, fill=255)
-    output = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    output.paste(fitted, (0, 0), mask)
-    return output
-
 def circular_image(image, size):
     fitted = ImageOps.fit(image.convert("RGB"), (size, size), method=Image.Resampling.LANCZOS)
     mask = Image.new("L", (size, size), 0)
@@ -479,11 +466,6 @@ def image_from_profile(profile_user):
             return Image.open(image_file).convert("RGB")
     except (OSError, ValueError, UnidentifiedImageError):
         return None
-
-def draw_centered_text(draw, xy, text, font, fill):
-    x, y = xy
-    box = draw.textbbox((0, 0), text, font=font)
-    draw.text((x - (box[2] - box[0]) / 2, y), text, font=font, fill=fill)
 
 def draw_centered_box_text(draw, box, text, font, fill):
     left, top, right, bottom = box
@@ -517,25 +499,6 @@ def profile_picture_proxy(request, username):
         content_type = "image/webp"
 
     return HttpResponse(content, content_type=content_type)
-
-def make_share_background(size):
-    width, height = size
-    base = Image.new("RGBA", size, "#09090b")
-    draw = ImageDraw.Draw(base)
-    for y in range(height):
-        blend = y / height
-        r = int(9 + blend * 6)
-        g = int(9 + blend * 22)
-        b = int(11 + blend * 16)
-        draw.line((0, y, width, y), fill=(r, g, b, 255))
-
-    glow = Image.new("RGBA", size, (0, 0, 0, 0))
-    glow_draw = ImageDraw.Draw(glow)
-    glow_draw.ellipse((-260, -260, 760, 760), fill=(16, 185, 129, 56))
-    glow_draw.ellipse((560, 940, 1540, 1940), fill=(16, 185, 129, 34))
-    glow = glow.filter(ImageFilter.GaussianBlur(70))
-    return Image.alpha_composite(base, glow)
-
 
 def png_response(image):
     output = BytesIO()
@@ -597,126 +560,85 @@ def profile_share_image(request, username):
     if profile_user.favorite_record:
         favorite_item = profile_user.collection.select_related('record', 'record__artist').filter(record=profile_user.favorite_record).first()
 
-    width, height = 1200, 1600
-    image = make_share_background((width, height))
+    # Match the 920px print card at 2x. The social logo has its own renderer.
+    paper, mint, carbon, quiet = "#f3ead6", "#4ce49a", "#151512", "#bdb9ac"
+    handle = load_share_font(96, "anton-400")
+    heading = load_share_font(32, "anton-400")
+    small = load_share_font(28)
+    body = load_share_font(32, weight=400)
+    title = load_share_font(32)
+    left, right = 96, 1744
+    grid_y = 526 + (268 if favorite_item else 0)
+    rows = (len(shelf_items) + 2) // 3
+    footer_y = grid_y + (rows * 674 if rows else 360) + 40
+    image = Image.new("RGBA", (1840, footer_y + 168), carbon)
     draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, 1840, 9), fill=mint)
 
-    title_font = load_share_font(66, bold=True)
-    stat_font = load_share_font(78, bold=True)
-    heading_font = load_share_font(24, bold=True)
-    body_font = load_share_font(30)
-    body_bold_font = load_share_font(34, bold=True)
-    small_font = load_share_font(22, bold=True)
-    tiny_font = load_share_font(18, bold=True)
-
-    card_margin = 78
-    card = (card_margin, 76, width - card_margin, height - 76)
-    draw.rounded_rectangle(card, radius=44, fill=(9, 9, 11, 244), outline=(16, 185, 129, 70), width=2)
-
-    card_glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    card_draw = ImageDraw.Draw(card_glow)
-    card_draw.ellipse((30, -80, 660, 480), fill=(16, 185, 129, 38))
-    card_draw.ellipse((500, 960, 1260, 1640), fill=(16, 185, 129, 26))
-    card_glow = card_glow.filter(ImageFilter.GaussianBlur(50))
-    image = Image.alpha_composite(image, card_glow)
-    draw = ImageDraw.Draw(image)
-
-    x = card_margin + 58
-    y = 146
-    profile_size = 118
-    profile_image = image_from_profile(profile_user)
-    if profile_image:
-        image.alpha_composite(circular_image(profile_image, profile_size), (x, y))
-        draw.ellipse((x, y, x + profile_size, y + profile_size), outline=(16, 185, 129, 120), width=3)
-    else:
-        draw.ellipse((x, y, x + profile_size, y + profile_size), fill=(24, 24, 27, 255), outline=(16, 185, 129, 120), width=3)
-        draw_centered_box_text(draw, (x, y, x + profile_size, y + profile_size), profile_user.username[:1].upper(), title_font, (52, 211, 153, 255))
-
-    text_x = x + profile_size + 30
-    draw.text((text_x, y + 4), "RECORDSHELF", font=small_font, fill=(52, 211, 153, 255))
-    draw.text((text_x, y + 34), fit_text(draw, f"@{profile_user.username}", title_font, 600), font=title_font, fill=(255, 255, 255, 255))
-
-    if profile_user.tagline:
-        tagline_lines = wrap_text(draw, profile_user.tagline, body_font, 610, max_lines=2)
-        line_y = y + 112
-        for line in tagline_lines:
-            draw.text((text_x, line_y), line, font=body_font, fill=(212, 212, 216, 255))
-            line_y += 38
-
-    stat_x = width - card_margin - 190
-    draw.text((stat_x, y + 20), str(total_records), font=stat_font, fill=(255, 255, 255, 255))
-    draw.text((stat_x + 6, y + 100), f"RECORD{'S' if total_records != 1 else ''}", font=tiny_font, fill=(113, 113, 122, 255))
-
-    draw.line((x, 316, width - card_margin - 58, 316), fill=(255, 255, 255, 28), width=2)
-
-    current_y = 356
-    if favorite_item:
-        draw.rounded_rectangle((x, current_y, width - card_margin - 58, current_y + 128), radius=26, fill=(6, 78, 59, 72), outline=(16, 185, 129, 62), width=2)
-        draw.ellipse((x + 28, current_y + 56, x + 48, current_y + 76), fill=(16, 185, 129, 255))
-        cover = image_from_url(favorite_item.record.cover_art_url)
-        info_x = x + 70
-        if cover:
-            image.alpha_composite(rounded_image(cover, 82, 14), (x + 66, current_y + 23))
-            info_x = x + 168
-        draw.text((info_x, current_y + 24), "Currently Spinning", font=tiny_font, fill=(110, 231, 183, 255))
-        draw.text((info_x, current_y + 52), fit_text(draw, favorite_item.record.title, body_bold_font, 720), font=body_bold_font, fill=(255, 255, 255, 255))
-        draw.text((info_x, current_y + 92), fit_text(draw, favorite_item.record.artist.name, body_font, 720), font=body_font, fill=(161, 161, 170, 255))
-        grid_y = 552
-    else:
-        grid_y = 392
-
-    draw.text((x, grid_y - 48), "MY SHELF", font=small_font, fill=(113, 113, 122, 255))
-    draw.text((width - card_margin - 300, grid_y - 48), "RECORD-SHELF.COM", font=tiny_font, fill=(82, 82, 91, 255))
-
-    tile_size = 295
-    gap = 34
-    for index, item in enumerate(shelf_items):
-        row = index // 3
-        col = index % 3
-        tile_x = x + col * (tile_size + gap)
-        tile_y = grid_y + row * 420
-
-        shadow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        shadow_draw = ImageDraw.Draw(shadow)
-        shadow_draw.rounded_rectangle((tile_x + 6, tile_y + 18, tile_x + tile_size + 6, tile_y + tile_size + 18), radius=24, fill=(0, 0, 0, 110))
-        shadow = shadow.filter(ImageFilter.GaussianBlur(12))
-        image = Image.alpha_composite(image, shadow)
-        draw = ImageDraw.Draw(image)
-
-        cover = image_from_url(item.record.cover_art_url)
-        if cover:
-            image.alpha_composite(rounded_image(cover, tile_size, 24), (tile_x, tile_y))
+    def jacket(record, x, y, size):
+        art = image_from_url(record.cover_art_url) if record.cover_art_url else None
+        if art:
+            image.paste(ImageOps.fit(art, (size, size), method=Image.Resampling.LANCZOS), (x, y))
         else:
-            draw.rounded_rectangle((tile_x, tile_y, tile_x + tile_size, tile_y + tile_size), radius=24, fill=(24, 24, 27, 255), outline=(39, 39, 42, 255), width=2)
-            draw_centered_text(draw, (tile_x + tile_size / 2, tile_y + 132), "No Art", body_font, (82, 82, 91, 255))
+            draw.rectangle((x, y, x + size, y + size), fill=paper)
+            draw.ellipse((x + size // 3, y + size // 3, x + size * 2 // 3, y + size * 2 // 3), fill="#23241f")
 
-        overlay = Image.new("RGBA", (tile_size, tile_size), (0, 0, 0, 0))
-        overlay_draw = ImageDraw.Draw(overlay)
-        overlay_draw.rectangle((0, tile_size - 120, tile_size, tile_size), fill=(0, 0, 0, 92))
-        image.alpha_composite(overlay, (tile_x, tile_y))
-        draw.rounded_rectangle((tile_x, tile_y, tile_x + tile_size, tile_y + tile_size), radius=24, outline=(39, 39, 42, 210), width=2)
+    avatar = image_from_profile(profile_user)
+    if avatar:
+        image.alpha_composite(circular_image(avatar, 128), (left, 106))
+    else:
+        box = (left, 106, left + 128, 234)
+        draw.ellipse(box, fill="#34352e")
+        draw_centered_box_text(draw, box, profile_user.username[:1].upper(), load_share_font(52), mint)
+    draw.text((264, 100), "RECORDSHELF", font=small, fill=mint)
+    draw.text((264, 145), fit_text(draw, f"@{profile_user.username}", handle, 1170), font=handle, fill=paper)
+    for i, line in enumerate(wrap_text(draw, profile_user.tagline or "", body, 1170, max_lines=2)):
+        draw.text((264, 264 + 40 * i), fit_text(draw, line, body, 1170), font=body, fill=quiet)
+    draw.text((right, 106), str(total_records), anchor="rt", font=load_share_font(96), fill=paper)
+    draw.text((right, 218), "RECORD" if total_records == 1 else "RECORDS", anchor="rt", font=small, fill=quiet)
+    draw.line((left, 362, right, 362), fill="#45453e", width=2)
+    if favorite_item:
+        record = favorite_item.record
+        draw.rectangle((left, 418, right, 614), fill="#20201c", outline="#224d37", width=2)
+        draw.ellipse((128, 506, 148, 526), fill=mint)
+        jacket(record, 180, 452, 128)
+        draw.text((340, 440), "CURRENTLY SPINNING", font=heading, fill=mint)
+        draw.text((340, 493), fit_text(draw, record.title, title, 1360), font=title, fill=paper)
+        draw.text((340, 544), fit_text(draw, record.artist.name, body, 1360), font=body, fill=quiet)
 
-        draw.text((tile_x, tile_y + tile_size + 18), fit_text(draw, item.record.title, body_bold_font, tile_size), font=body_bold_font, fill=(255, 255, 255, 255))
-        draw.text((tile_x, tile_y + tile_size + 58), fit_text(draw, item.record.artist.name, body_font, tile_size), font=body_font, fill=(113, 113, 122, 255))
-
-    footer_y = height - 164
-    draw.line((x, footer_y, width - card_margin - 58, footer_y), fill=(255, 255, 255, 28), width=2)
-    draw.text((x, footer_y + 38), "recordshelf", font=heading_font, fill=(161, 161, 170, 255))
-
+    edge = grid_y - 32
+    draw.rounded_rectangle((left, edge - 80, left + 366, edge), radius=18, fill=mint,
+                           corners=(True, True, False, False))
+    draw.text((left + 38, edge - 78), "ON THE SHELF", font=load_share_font(52, "caveat-700"), fill=carbon)
+    draw.text((right, edge - 48), "RECORD-SHELF.COM", anchor="rt", font=load_share_font(20), fill=quiet)
+    draw.rectangle((left, edge - 10, right, edge), fill="#373730")
+    draw.line((left, edge - 10, right, edge - 10), fill="#8e8c80", width=2)
+    for index, item in enumerate(shelf_items):
+        row, col = divmod(index, 3)
+        count = min(3, len(shelf_items) - row * 3)
+        x = left + (3 - count) * 281 + col * 562
+        y = grid_y + row * 674
+        jacket(item.record, x, y, 522)
+        draw.text((x, y + 546), fit_text(draw, item.record.title, title, 522), font=title, fill=paper)
+        draw.text((x, y + 594), fit_text(draw, item.record.artist.name, body, 522), font=body, fill=quiet)
+    if not shelf_items:
+        draw_centered_box_text(draw, (left, grid_y, right, footer_y), "Shelf waiting for its first spin.", small, quiet)
+    draw.line((left, footer_y, right, footer_y), fill="#45453e", width=2)
+    draw.text((left, footer_y + 40), "RECORDSHELF", font=load_share_font(20), fill=quiet)
     return png_response(image)
 
 def user_profile(request, username):
     profile_user = get_object_or_404(User, username=username)
     
     # Check which tab is active (default is 'collection')
-    current_tab = request.GET.get('tab', 'collection')
+    current_tab = 'wishlist' if request.GET.get('tab') == 'wishlist' else 'collection'
     search_query = request.GET.get('q', '').strip()
     
     # Fetch the standard Collection
-    full_collection = profile_user.collection.all().select_related('record', 'record__artist').order_by('-date_added')
+    full_collection = profile_user.collection.select_related('record', 'record__artist').order_by('-date_added', '-pk')
     
     # Fetch the new Wishlist
-    wishlist_items = profile_user.wishlist.all().select_related('artist')
+    wishlist_items = profile_user.wishlist.select_related('artist').order_by('pk')
     
     total_records = full_collection.count()
 
@@ -737,6 +659,11 @@ def user_profile(request, username):
         paginator = Paginator(full_collection, 16)
         full_collection = paginator.get_page(request.GET.get('page'))
         page_obj = full_collection
+
+    if 'page' in request.GET and request.GET['page'] != str(page_obj.number):
+        params = request.GET.copy()
+        params['page'] = page_obj.number
+        return redirect(f'{request.path}?{params.urlencode()}')
 
     profile_shelf_record_ids = list(profile_user.shelf.values_list('id', flat=True))
     shelf_items = list(
@@ -932,7 +859,7 @@ def social_feed(request):
 
 def user_directory(request):
     """Displays a searchable directory of users, ranked by followers."""
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip()
     
     # Base query: Annotate every user with their follower count
     users = User.objects.annotate(
@@ -945,10 +872,16 @@ def user_directory(request):
         
     # Apply search filter if there is a query
     if query:
-        users = users.filter(username__icontains=query)
+        handle = query.removeprefix('@') or query
+        users = users.filter(Q(username__icontains=handle) | Q(username__iexact=query))
+        # Keep a literal leading @ discoverable even when there are more than 50 hits.
+        users = users.annotate(exact_handle=Q(username__iexact=query))
         
     # 4. Finally, order the results and apply the slice at the very end!
-    users = users.order_by('-follower_count')[:50]
+    ranking = ['-follower_count', 'username']
+    if query:
+        ranking.insert(0, '-exact_handle')
+    users = users.order_by(*ranking)[:50]
     request_user_following_ids = []
     if request.user.is_authenticated:
         request_user_following_ids = list(request.user.following.values_list('id', flat=True))

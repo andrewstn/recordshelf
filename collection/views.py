@@ -1,4 +1,5 @@
 import posthog
+from django.urls import reverse
 from config.analytics import posthog_distinct_id
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
@@ -26,6 +27,16 @@ SPOTIFY_ALBUM_OVERRIDES = {
     1046042: '3mH6qwIy9crq0I9YQbOuDf',  # Frank Ocean - Blonde
 }
 
+def catalog_response(request, destination, fallback=None):
+    # The enhanced profile reloads once to get fresh state and Django messages.
+    # Keep redirects for ordinary form submissions and no-script management.
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'status': 'success'})
+    if fallback:
+        return safe_redirect(request, destination, fallback)
+    return redirect(destination)
+
+
 def safe_redirect(request, target_url, fallback):
     if target_url and url_has_allowed_host_and_scheme(
         target_url,
@@ -34,6 +45,14 @@ def safe_redirect(request, target_url, fallback):
     ):
         return redirect(target_url)
     return redirect(fallback)
+
+def unavailable_record(request):
+    message = "We couldn’t load this record from Discogs. Try again."
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'message': message}, status=503)
+    messages.error(request, message)
+    return safe_redirect(request, request.POST.get('next') or request.META.get('HTTP_REFERER'), 'search')
+
 
 def prepare_discogs_search_results(results):
     result_ids = [str(result.get('id')) for result in results if result.get('id')]
@@ -189,6 +208,9 @@ def add_record(request):
     if discogs_id:
         item, created = add_record_to_collection(request.user, discogs_id)
 
+        if item is None:
+            return unavailable_record(request)
+
         if created:
             if request.user.wishlist.filter(id=item.record.id).exists():
                 request.user.wishlist.remove(item.record)
@@ -205,7 +227,7 @@ def add_record(request):
     # Check if a 'next' url was provided
     next_url = request.POST.get('next') or request.GET.get('next')
     if next_url:
-        return safe_redirect(request, next_url, 'search')
+        return catalog_response(request, next_url, 'search')
         
     # Redirect back to the user's profile to see their new addition
     return redirect('profile', username=request.user.username)
@@ -225,6 +247,15 @@ def album_detail(request, discogs_id):
     if not album_data:
         messages.error(request, "Could not retrieve album details from Discogs.")
         return redirect('search')
+
+    # Only label sides when the source gives unambiguous vinyl positions.
+    tracks = album_data.get('tracklist') or []
+    sides = [re.fullmatch(r'([A-Z])\d+', str(t.get('position', '')).strip()) for t in tracks]
+    if tracks and all(sides):
+        previous = None
+        for track, match in zip(tracks, sides):
+            if match[1] != previous:
+                track['side'] = previous = match[1]
 
     album_artists = album_data.get('artists') or []
     for artist in album_artists:
@@ -346,6 +377,13 @@ def refresh_spotify_album(request, discogs_id):
     return redirect('album_detail', discogs_id=discogs_id)
 
 
+def profile_return(request):
+    """Only return copy management to the owner's own profile."""
+    path = reverse('profile', args=[request.user.username])
+    target = request.POST.get('next') or request.GET.get('next', '')
+    return target if target.partition('?')[0] == path else path
+
+
 @login_required
 def edit_item(request, item_id):
     """Displays a form to edit variant/rating for a specific collection item."""
@@ -361,11 +399,14 @@ def edit_item(request, item_id):
         if form.is_valid():
             form.save()
             messages.success(request, f"Updated your copy of {item.record.title}!")
-            return redirect('profile', username=request.user.username)
+            return redirect(profile_return(request))
     else:
         form = CollectionItemForm(instance=item)
         
-    return render(request, 'edit_item.html', {'form': form, 'item': item})
+    return render(request, 'edit_item.html', {
+        'form': form, 'item': item, 'next': profile_return(request),
+        'shelved': request.user.shelf.filter(pk=item.record_id).exists(),
+    })
 
 @login_required
 @require_POST
@@ -382,7 +423,7 @@ def remove_item(request, item_id):
         request.user.shelf.remove(item.record)
     if request.user.favorite_record_id == item.record_id:
         request.user.favorite_record = None
-        request.user.save()
+        request.user.save(update_fields=['favorite_record'])
 
     discogs_id = item.record.discogs_id
     item.delete()
@@ -392,7 +433,7 @@ def remove_item(request, item_id):
             'discogs_id': discogs_id,
         })
     messages.success(request, f"Removed {item.record.title} from your collection.")
-    return redirect('profile', username=request.user.username)
+    return catalog_response(request, profile_return(request))
 
 @login_required
 @require_POST
@@ -409,6 +450,8 @@ def toggle_shelf(request, item_id):
         messages.info(request, f"Removed {item.record.title} from your shelf.")
     else:
         if request.user.shelf.count() >= 6:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'message': 'Your shelf is full! Remove one first.'}, status=409)
             messages.error(request, "Your shelf is full! Remove one first.")
         else:
             request.user.shelf.add(item.record)
@@ -421,7 +464,7 @@ def toggle_shelf(request, item_id):
                 })
             messages.success(request, f"Added {item.record.title} to your shelf.")
             
-    return redirect('profile', username=request.user.username)
+    return catalog_response(request, profile_return(request))
 
 @login_required
 @require_POST
@@ -447,9 +490,9 @@ def toggle_favorite(request, item_id):
             })
         messages.success(request, f"{item.record.title} is now your Current Spin!")
 
-    request.user.save()
+    request.user.save(update_fields=['favorite_record'])
             
-    return redirect('profile', username=request.user.username)
+    return catalog_response(request, profile_return(request))
 
 @login_required
 @require_POST
@@ -457,7 +500,7 @@ def update_shelf_order(request):
     """Receives an AJAX POST from SortableJS and saves the new shelf order."""
     try:
         data = json.loads(request.body)
-        submitted_order = data.get('order', [])
+        submitted_order = data.get('order') if isinstance(data, dict) else None
         if not isinstance(submitted_order, list):
             return JsonResponse({'status': 'error', 'message': 'Invalid shelf order.'}, status=400)
 
@@ -467,15 +510,17 @@ def update_shelf_order(request):
         for record_id in submitted_order[:6]:
             try:
                 record_id = int(record_id)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
 
             if record_id in allowed_record_ids and record_id not in seen_record_ids:
                 sanitized_order.append(record_id)
                 seen_record_ids.add(record_id)
 
+        if seen_record_ids != allowed_record_ids or len(submitted_order) != len(sanitized_order):
+            return JsonResponse({'status': 'error', 'message': 'Shelf changed.'}, status=409)
         request.user.shelf_order = sanitized_order
-        request.user.save()
+        request.user.save(update_fields=['shelf_order'])
         return JsonResponse({'status': 'success'})
     except json.JSONDecodeError:
         return JsonResponse({'status': 'error', 'message': 'Invalid JSON.'}, status=400)
@@ -497,8 +542,7 @@ def toggle_wishlist(request):
     record = get_or_create_record(discogs_id)
 
     if not record:
-        messages.error(request, "Could not find this record to add to your wishlist.")
-        return safe_redirect(request, request.META.get('HTTP_REFERER'), 'search')
+        return unavailable_record(request)
 
     # Toggle the relationship
     if request.user.wishlist.filter(pk=record.pk).exists():
@@ -514,8 +558,7 @@ def toggle_wishlist(request):
             })
         messages.success(request, f"Added {record.title} to your wishlist!")
             
-    # Redirect back to exactly where they came from (the album page)
-    return safe_redirect(request, request.META.get('HTTP_REFERER'), 'search')
+    return catalog_response(request, request.POST.get('next') or request.META.get('HTTP_REFERER'), 'search')
 
 def artist_detail(request, artist_id):
     if is_rate_limited(
@@ -572,7 +615,7 @@ def artist_detail(request, artist_id):
     releases_data, pagination = fetch_discogs_artist_releases(artist_id, page)
     
     # Filter only main masters
-    releases = [r for r in releases_data if r.get('type') == 'master' and r.get('role') == 'Main']
+    releases = [r for r in (releases_data or []) if r.get('type') == 'master' and r.get('role') == 'Main']
     releases = enrich_artist_release_images(releases)
         
     # Count local collectors
@@ -590,6 +633,7 @@ def artist_detail(request, artist_id):
         'artist': artist,
         'discogs_artist': discogs_artist,
         'releases': releases,
+        'releases_failed': releases_data is None,
         'pagination': pagination,
         'collector_count': collector_count,
         'user_collection_ids': user_collection_ids,
@@ -608,14 +652,14 @@ def sync_artist(request, local_artist_id):
 
     artist = get_object_or_404(Artist, id=local_artist_id)
     if artist.discogs_id:
-        return redirect('artist_detail', artist_id=artist.discogs_id)
+        return redirect(reverse('artist_detail', args=[artist.discogs_id], query=request.GET))
 
     results = search_discogs_artist(artist.name)
     if results:
         discogs_id = results[0].get('id')
         artist.discogs_id = str(discogs_id)
         artist.save()
-        return redirect('artist_detail', artist_id=discogs_id)
+        return redirect(reverse('artist_detail', args=[discogs_id], query=request.GET))
             
     messages.error(request, f"Could not map {artist.name} to a valid Discogs artist.")
     return safe_redirect(request, request.META.get('HTTP_REFERER'), 'home')

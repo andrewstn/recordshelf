@@ -1,11 +1,13 @@
 {% extends 'base.html' %}
+{% load catalog %}
+
+{% block title %}{{ album.title }}{% if album.artists %} · {{ album.artists.0.name }}{% endif %} — recordshelf{% endblock %}
 
 {% block content %}
 <div class="release max-w-6xl mx-auto py-4 md:py-8">
     
-    <a href="javascript:history.back()" class="text-sm font-medium text-zinc-500 hover:text-white transition-colors flex items-center gap-2 mb-8 w-max">
-        &larr; Back to results
-    </a>
+    {% back_link as back %}
+    <a href="{{ back.0 }}" class="catalog-link mb-5">← {{ back.1 }}</a>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
         
@@ -16,9 +18,7 @@
                     {% if album.images.0.resource_url %}
                         <img src="{{ album.images.0.resource_url }}" alt="{{ album.title }}" referrerpolicy="no-referrer" class="relative w-full aspect-square object-cover rounded-xl shadow-2xl shadow-black/50 ring-1 ring-white/10">
                     {% else %}
-                        <div class="relative w-full aspect-square bg-zinc-900 rounded-xl flex items-center justify-center text-zinc-600 ring-1 ring-white/10">
-                            <span class="text-sm font-medium">No Cover Available</span>
-                        </div>
+                        <div class="paper card-img" role="img" aria-label="Artwork unavailable"></div>
                     {% endif %}
                 </div>
 
@@ -33,6 +33,7 @@
                         {% else %}
                             <form method="POST" action="{% url 'add_record' %}" class="m-0">
                                 {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <input type="hidden" name="discogs_id" value="{{ discogs_id }}">
                                 <button type="submit" class="w-full bg-white text-zinc-950 hover:bg-zinc-200 font-bold py-3.5 rounded-md transition-colors shadow-lg flex items-center justify-center gap-2 cursor-pointer">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
@@ -43,7 +44,8 @@
                         
                         <form method="POST" action="{% url 'toggle_wishlist' %}" class="m-0">
                             {% csrf_token %}
-                            <input type="hidden" name="discogs_id" value="{{ discogs_id }}">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <input type="hidden" name="discogs_id" value="{{ discogs_id }}">
                             <button type="submit" class="w-full font-medium py-3.5 rounded-md transition-colors border flex items-center justify-center gap-2 group cursor-pointer
                                 {% if in_wishlist %}
                                     bg-zinc-800 text-emerald-500 border-zinc-700 hover:bg-zinc-700
@@ -63,8 +65,9 @@
                         </form>
 
                     {% else %}
-                        <a href="{% url 'login' %}" class="flex items-center justify-center w-full bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800 font-medium py-3.5 rounded-md transition-colors border border-zinc-800">
-                            Log in to Add Record
+                        {% url 'album_detail' discogs_id as selected_album %}
+                        <a href="{% url 'login' %}?next={{ selected_album|urlencode }}" class="flex items-center justify-center w-full bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800 font-medium py-3.5 rounded-md transition-colors border border-zinc-800">
+                            Log in to save
                         </a>
                     {% endif %}
                 </div>
@@ -77,7 +80,7 @@
                 <h1 class="text-4xl md:text-5xl md:leading-tight font-black text-white mb-2 tracking-tight">{{ album.title }}</h1>
                 <p class="text-xl md:text-2xl text-zinc-400 font-medium mb-6 flex flex-wrap gap-2 items-center">
                     {% for artist in album.artists %}
-                        <a href="{% url 'artist_detail' artist.id %}" class="hover:text-brand transition">{{ artist.name }}</a>{% if not forloop.last %}, {% endif %}
+                        <a href="{% detail_url 'artist_detail' artist.id %}" class="hover:text-brand transition">{{ artist.name }}</a>{% if not forloop.last %}, {% endif %}
                     {% endfor %}
                 </p>
                 
@@ -99,6 +102,7 @@
                 </div>
             </div>
 
+            {% if spotify_id or user.is_staff %}
             <div class="mb-12">
                 {% if spotify_id %}
                     <div class="relative w-full rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10 bg-zinc-900">
@@ -113,47 +117,19 @@
                                 class="w-full block">
                         </iframe>
                     </div>
-                {% elif spotify_status == 'rate_limited' %}
-                    <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-8 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
-                        <div>
-                            <h3 class="text-white font-bold mb-1">Spotify Temporarily Limited</h3>
-                            <p class="text-sm text-zinc-500">Spotify is throttling album lookups right now. Streams should return after the cooldown window.</p>
-                        </div>
-                        <div class="w-12 h-12 rounded-full bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center text-zinc-600 opacity-50 shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3a9 9 0 1 0 9 9"/></svg>
-                        </div>
-                    </div>
                 {% elif spotify_status == 'lookup_disabled' %}
-                    <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-8 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
-                        <div>
-                            <h3 class="text-white font-bold mb-1">Stream Not Cached Yet</h3>
-                            <p class="text-sm text-zinc-500">We have not cached a Spotify embed for this album yet.</p>
-                        </div>
-                        {% if user.is_staff %}
-                            <form method="POST" action="{% url 'refresh_spotify_album' discogs_id %}" class="m-0 shrink-0">
-                                {% csrf_token %}
-                                <button type="submit" class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black px-4 py-2.5 rounded-md text-xs font-bold transition cursor-pointer">
-                                    Find Spotify Embed
-                                </button>
-                            </form>
-                        {% else %}
-                            <div class="w-12 h-12 rounded-full bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center text-zinc-600 opacity-50 shrink-0">
-                                <svg class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                            </div>
-                        {% endif %}
-                    </div>
+                    <p>Stream Not Cached Yet</p>
+                    <form method="POST" action="{% url 'refresh_spotify_album' discogs_id %}">
+                        {% csrf_token %}
+                        <button class="mt-3 bg-brand px-4 py-3">Find Spotify Embed</button>
+                    </form>
+                {% elif spotify_status == 'rate_limited' %}
+                    <p>Spotify Temporarily Limited</p>
                 {% else %}
-                    <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-8 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
-                        <div>
-                            <h3 class="text-white font-bold mb-1">Stream Unavailable</h3>
-                            <p class="text-sm text-zinc-500">We couldn't locate a verified Spotify stream for this exact pressing.</p>
-                        </div>
-                        <div class="w-12 h-12 rounded-full bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center text-zinc-600 opacity-50 shrink-0">
-                            <svg class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        </div>
-                    </div>
+                    <p>Stream Unavailable</p>
                 {% endif %}
             </div>
+            {% endif %}
 
             <div class="mt-auto">
                 <h2 class="text-xl font-bold text-white mb-6 border-b border-zinc-800 pb-4">Tracklist</h2>
@@ -161,9 +137,10 @@
                 {% if album.tracklist %}
                     <div class="flex flex-col">
                         {% for track in album.tracklist %}
+                            {% if track.side %}<h3 class="mt-6 font-bold">Side {{ track.side }}</h3>{% endif %}
                             <div class="track flex items-center justify-between py-3 px-2 rounded-md hover:bg-zinc-900/50 transition-colors group">
                                 <div class="flex items-center gap-4">
-                                    <span class="text-zinc-600 font-medium w-6 text-right text-sm">{{ track.position }}</span>
+                                    <span class="text-zinc-600 font-medium w-6 text-right text-sm">{{ track.position|default:forloop.counter }}</span>
                                     <span class="text-zinc-300 font-medium group-hover:text-white transition-colors">{{ track.title }}</span>
                                 </div>
                                 <span class="text-zinc-500 text-sm font-medium">{{ track.duration }}</span>

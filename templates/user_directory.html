@@ -1,4 +1,7 @@
 {% extends 'base.html' %}
+{% load catalog %}
+
+{% block title %}Community — recordshelf{% endblock %}
 
 {% block content %}
 <div class="people max-w-5xl mx-auto py-12">
@@ -28,13 +31,7 @@
             
             <div class="flex items-center gap-4 mb-6">
                 <a href="{% url 'profile' directory_user.username %}" class="shrink-0">
-                    {% if directory_user.profile_picture %}
-                        <img src="{{ directory_user.profile_picture.url }}" class="w-16 h-16 rounded-full object-cover border-2 border-zinc-700">
-                    {% else %}
-                        <div class="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-xl font-bold text-zinc-500 border-2 border-zinc-700">
-                            {{ directory_user.username|make_list|first|upper }}
-                        </div>
-                    {% endif %}
+                    {% include 'partials/avatar.html' with person=directory_user %}
                 </a>
                 <div class="overflow-hidden">
                     <a href="{% url 'profile' directory_user.username %}" class="text-lg font-bold text-white hover:text-brand transition truncate block">
@@ -47,16 +44,13 @@
             <div class="grow mb-6">
                 {% if directory_user.favorite_record %}
                     <div class="bg-zinc-950/50 p-3 rounded-lg border border-zinc-800/50 flex items-center gap-3">
-                        {% if directory_user.favorite_record.cover_art_url %}
-                            <img src="{{ directory_user.favorite_record.cover_art_url }}" referrerpolicy="no-referrer" class="w-14 h-14 rounded-sm shadow object-contain shrink-0">
-                        {% else %}
-                            <div class="w-10 h-10 rounded bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-600 shrink-0">No Cover</div>
-                        {% endif %}
+                        <a class="mini-art" href="{% detail_url 'album_detail' directory_user.favorite_record.discogs_id %}" aria-label="{{ directory_user.favorite_record.title }}">
+                            {% include 'partials/art.html' with record=directory_user.favorite_record %}
+                        </a>
                         <div class="min-w-0 overflow-hidden pr-2">
                             <p class="spin-label text-brand uppercase mb-1">Currently Spinning</p>
-                            <p class="spin-title text-sm font-bold text-white leading-tight" title="{{ directory_user.favorite_record.title }}">
-                                {{ directory_user.favorite_record.title }}
-                            </p>
+                            <a href="{% detail_url 'album_detail' directory_user.favorite_record.discogs_id %}" class="spin-title block font-bold hover:text-brand">{{ directory_user.favorite_record.title }}</a>
+                            <a class="text-zinc-400 hover:text-brand" href="{% if directory_user.favorite_record.artist.discogs_id %}{% url 'artist_detail' directory_user.favorite_record.artist.discogs_id %}{% else %}{% url 'sync_artist' directory_user.favorite_record.artist_id %}{% endif %}">{{ directory_user.favorite_record.artist.name }}</a>
                         </div>
                     </div>
                 {% else %}

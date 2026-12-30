@@ -1,32 +1,34 @@
 {% extends 'base.html' %}
+{% load catalog %}
+
+{% block title %}Edit {{ item.record.title }} — recordshelf{% endblock %}
 
 {% block content %}
 <div class="shop-form max-w-3xl mx-auto">
     
-    <a href="{% url 'profile' user.username %}" class="text-zinc-500 hover:text-white transition flex items-center gap-2 mb-8 w-max">
+    <a href="{{ next }}" class="text-zinc-500 hover:text-white transition flex items-center gap-2 mb-8 w-max">
         &larr; Back to Profile
     </a>
 
     <div class="flex flex-col sm:flex-row items-start sm:items-end gap-6 mb-8">
-        {% if item.record.cover_art_url %}
-            <img src="{{ item.record.cover_art_url }}" alt="{{ item.record.title }}" class="w-32 h-32 sm:w-48 sm:h-48 shrink-0 rounded-md shadow-2xl object-cover border border-zinc-800">
-        {% else %}
-            <div class="w-32 h-32 sm:w-48 sm:h-48 shrink-0 bg-zinc-800 rounded-md flex items-center justify-center text-zinc-600 border border-zinc-700">No Cover</div>
-        {% endif %}
-        
+        <div class="w-32 sm:w-48 shrink-0">
+            {% include 'partials/art.html' with record=item.record %}
+        </div>
         <div>
             <h1 class="text-4xl font-black text-white mb-2 leading-tight">Edit Your Copy</h1>
             <h2 class="text-2xl text-zinc-300 font-bold mb-1">{{ item.record.title }}</h2>
             {% if item.record.artist.discogs_id %}
-                <a href="{% url 'artist_detail' item.record.artist.discogs_id %}" class="text-lg text-zinc-500 hover:text-emerald-400 transition">{{ item.record.artist.name }}</a>
+                <a href="{% detail_url 'artist_detail' item.record.artist.discogs_id %}" class="text-lg text-zinc-500 hover:text-emerald-400 transition">{{ item.record.artist.name }}</a>
             {% else %}
-                <a href="{% url 'sync_artist' item.record.artist.id %}" class="text-lg text-zinc-500 hover:text-emerald-400 transition" title="Sync this artist from Discogs">{{ item.record.artist.name }}</a>
+                <a href="{% detail_url 'sync_artist' item.record.artist.id %}" class="text-lg text-zinc-500 hover:text-emerald-400 transition" title="Sync this artist from Discogs">{{ item.record.artist.name }}</a>
             {% endif %}
         </div>
     </div>
 
     <form method="POST" action="{% url 'edit_item' item.id %}" class="form-panel">
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {{ form.errors }}
         
         <div class="space-y-6 mb-8">
             <div>
@@ -45,7 +47,28 @@
         <button type="submit" class="w-full bg-brand text-zinc-950 hover:bg-white hover:text-zinc-900 font-bold py-4 rounded-md transition cursor-pointer text-lg">
             Save Details
         </button>
+        <a class="catalog-link" href="{{ next }}">Cancel</a>
     </form>
 
+    <div class="record-actions">
+        <form method="post" action="{% url 'toggle_shelf' item.id %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <button>{% if shelved %}Remove from shelf{% else %}Add to shelf{% endif %}</button>
+        </form>
+        <form method="post" action="{% url 'toggle_favorite' item.id %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <button>{% if user.favorite_record_id == item.record_id %}Stop spinning{% else %}Set as currently spinning{% endif %}</button>
+        </form>
+        <a href="{% detail_url 'album_detail' item.record.discogs_id %}">View album details</a>
+        <details>
+            <summary class="warning catalog-link">Remove from collection</summary>
+            <form method="post" action="{% url 'remove_item' item.id %}">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                <p>Remove {{ item.record.title }} from your collection?</p>
+                <a href="{{ next }}">Cancel</a>
+                <button class="warning">Remove from collection</button>
+            </form>
+        </details>
+    </div>
 </div>
 {% endblock %}

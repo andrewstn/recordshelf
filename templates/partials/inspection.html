@@ -1,0 +1,51 @@
+<dialog id="shelf-modal" aria-labelledby="modal-title">
+    <div id="shelf-modal-backdrop"></div>
+    <div id="shelf-modal-content">
+        <button aria-label="Close record" autofocus type="button" class="absolute rounded-full">×</button>
+        <div class="close-look">
+            <div class="vinyl" aria-hidden="true"></div>
+            <div class="picked"></div>
+        </div>
+        <div class="liner">
+            <a id="modal-title" class="block"></a>
+            <a id="modal-artist" class="block text-zinc-400"></a>
+            <p id="modal-variant"></p>
+            <div class="record-actions">
+                {% if request.user == profile_user %}
+                <div id="owner-actions">
+                    <form id="modal-shelf" method="post">
+                        {% csrf_token %}
+                        <button aria-describedby="shelf-limit"></button>
+                        <p id="shelf-limit" hidden>All six spots are taken. Remove a record from the shelf to make room.</p>
+                    </form>
+                    <form id="modal-spin" method="post">{% csrf_token %}<button></button></form>
+                    <a id="modal-edit">Edit / Rate</a>
+                    <button id="ask-remove" class="warning" type="button">Remove from collection</button>
+                </div>
+                <form id="modal-remove" method="post" hidden>
+                    {% csrf_token %}
+                    <p>Remove <strong></strong> from your collection? This also clears its pressing note, rating, shelf position and spin.</p>
+                    <button type="button">Keep record</button>
+                    <button class="warning" type="submit">Remove record</button>
+                </form>
+                {% elif user.is_authenticated %}
+                <p id="already-owned">In your collection</p>
+                <form id="modal-add" method="post" action="{% url 'add_record' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="discogs_id">
+                    <button>Add to collection</button>
+                </form>
+                <form id="modal-wishlist" method="post" action="{% url 'toggle_wishlist' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="discogs_id">
+                    <button></button>
+                </form>
+                {% else %}
+                <a id="modal-login">Log in to save</a>
+                {% endif %}
+            </div>
+            <p role="alert"></p>
+            <a id="modal-details-link">View album details →</a>
+        </div>
+    </div>
+</dialog>

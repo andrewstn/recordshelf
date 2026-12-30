@@ -54,7 +54,8 @@ const ShelfMotion = (() => {
         function finish() {
             origin.classList.remove('held');
             dialog.close();
-            origin.focus({preventScroll:true});
+            if (origin.isConnected) origin.focus({preventScroll:true});
+            else (document.querySelector('#collection-view .card-cover') || document.querySelector('#collection')).focus();
             returning = false;
         }
         const current = picked.getBoundingClientRect();
@@ -63,7 +64,7 @@ const ShelfMotion = (() => {
         const linerStyle = getComputedStyle(liner);
         const text = {opacity:linerStyle.opacity, transform:linerStyle.transform};
         const shade = getComputedStyle(backdrop).opacity;
-        const target = origin.getBoundingClientRect();
+        const target = origin.firstElementChild.getBoundingClientRect();
         stop();
         if (!canMove() || !target.width || target.bottom < 0 || target.top > innerHeight) {
             finish();
@@ -105,8 +106,25 @@ const ShelfMotion = (() => {
             }
         });
     }
-    function results(container) {
-        play(container,[{opacity:.6,transform:'translateY(4px)'},{opacity:1,transform:'none'}],145);
-    }
-    return {inspect, dismiss, layout, results};
+    return {inspect, dismiss, layout};
 })();
+
+// Preserve jacket geometry and avatar initials even if an external image fails.
+function imageFallback(image) {
+    if (!(image instanceof HTMLImageElement)) return;
+    if (image.closest('[data-artist-photo]')) {
+        image.closest('[data-artist-photo]').remove();
+    } else if (image.closest('.avatar')) {
+        image.remove();
+    } else if (image.matches('.card-img,.jacket img,.release-art img,.catalog-entry img,[data-share-record-art] img,[data-share-current-image]')) {
+        const paper = document.createElement('span');
+        paper.className = 'paper card-img';
+        paper.role = 'img';
+        paper.setAttribute('aria-label', 'Artwork unavailable');
+        image.replaceWith(paper);
+    }
+}
+document.addEventListener('error', e => imageFallback(e.target), true);
+for (const image of [...document.images]) {
+    if (image.complete && !image.naturalWidth) imageFallback(image);
+}

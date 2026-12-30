@@ -1,18 +1,21 @@
 {% extends 'base.html' %}
+{% load catalog %}
+
+{% block title %}{% if query %}{{ query }} · {% endif %}Search — recordshelf{% endblock %}
 
 {% block content %}
 <div class="browse max-w-6xl mx-auto py-8">
     
     <div class="mb-12 text-center">
         <h1 class="text-4xl font-black text-white mb-4">Find Your Records</h1>
-        <p class="text-zinc-400 mb-8">Search by artist, album, or release.</p>
+        <p class="sr-only" id="search-help">Search Discogs master records by artist or album.</p>
         
         <form method="GET" action="{% url 'search' %}" class="max-w-2xl mx-auto relative">
             <input 
                 type="text" 
-                name="q" aria-label="Search by artist, album, or release"
+                name="q" aria-label="Search by artist or album" aria-describedby="search-help"
                 value="{{ query }}" 
-                placeholder="Search by keyword..." 
+                placeholder="Artist or album"
                 class="w-full bg-zinc-900/80 border border-zinc-700 rounded-xl py-4 pl-6 pr-32 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition shadow-xl text-lg"
                 required
             >
@@ -26,7 +29,7 @@
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-6 border-b border-zinc-800 pb-4">
             <div>
                 <h2 class="text-xl font-bold text-zinc-400">
-                    Results for <span class="text-white">"{{ query }}"</span>
+                    Master records for <span class="text-white">"{{ query }}"</span>
                 </h2>
                 {% if pagination.items %}
                     <p class="text-sm font-medium text-zinc-500 mt-1">{{ pagination.items }} total matches</p>
@@ -51,42 +54,37 @@
         </div>
 
         {% if results %}
+            <p class="mb-5 text-zinc-500">Most Collected ranks only this page of up to 12 results.</p>
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {% for item in results %}
                 <div class="catalog-entry flex flex-col">
                     
                     {% if item.cover_image and "spacer.gif" not in item.cover_image %}
-                        <a href="{% url 'album_detail' item.id %}" class="block mb-4">
+                        <a href="{% detail_url 'album_detail' item.id %}" class="block mb-4">
                             <img src="{{ item.cover_image }}" alt="{{ item.title }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover rounded-md shadow-lg hover:opacity-80 transition">
                         </a>
                     {% else %}
-                        <a href="{% url 'album_detail' item.id %}" class="block mb-4">
-                            <div class="w-full aspect-square bg-zinc-800 rounded-md flex items-center justify-center text-zinc-600 hover:bg-zinc-700 transition">No Cover</div>
+                        <a href="{% detail_url 'album_detail' item.id %}" class="block mb-4">
+                            <span class="paper card-img" role="img" aria-label="Artwork unavailable"></span>
                         </a>
                     {% endif %}
                     
-                    <a href="{% url 'album_detail' item.id %}" class="hover:text-brand transition cursor-pointer">
+                    <a href="{% detail_url 'album_detail' item.id %}" class="hover:text-brand transition cursor-pointer">
                         <h3 class="text-md font-bold text-white leading-tight mb-1">{{ item.display_title }}</h3>
                     </a>
-                    {% if item.display_artist and item.artist_discogs_id %}
-                        <a href="{% url 'artist_detail' item.artist_discogs_id %}" class="block mb-4 group cursor-pointer">
-                            <p class="text-sm text-zinc-400 group-hover:text-brand transition">{{ item.display_artist }}</p>
-                        </a>
+                    {% if item.artist_discogs_id %}
+                        <a href="{% detail_url 'artist_detail' item.artist_discogs_id %}" class="text-zinc-400 hover:text-brand">{{ item.display_artist }}</a>
                     {% else %}
-                        <p class="text-sm text-zinc-400 mb-4">
-                            {% if item.display_artist %}
-                                {{ item.display_artist }}
-                            {% else %}
-                                {{ item.year|default:"Unknown Year" }}
-                            {% endif %}
-                        </p>
+                        <p class="text-zinc-400">{{ item.display_artist }}</p>
                     {% endif %}
-                    
+                    <p class="text-zinc-500 mb-4 text-sm">
+                        {{ item.year|default:"Year unknown" }}{% if item.country %} · {{ item.country }}{% endif %}{% if item.label.0 %} · {{ item.label.0 }}{% endif %}{% if item.style.0 %} · {{ item.style.0 }}{% endif %}
+                    </p>
                     {% if user.is_authenticated %}
                         {% if item.id|stringformat:"s" in user_collection_ids %}
                             <button disabled class="mt-auto w-full bg-zinc-900/50 text-zinc-500 font-semibold py-2 rounded-md cursor-not-allowed border border-zinc-800 flex items-center justify-center gap-2 text-sm">
                                 <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                In Collection
+                                In collection
                             </button>
                         {% else %}
                             <form method="POST" action="{% url 'add_record' %}" class="mt-auto">
@@ -94,12 +92,13 @@
                                 <input type="hidden" name="discogs_id" value="{{ item.id }}">
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <button type="submit" class="w-full bg-zinc-800 hover:bg-brand hover:text-zinc-950 text-white font-semibold py-2 rounded-md transition cursor-pointer text-sm">
-                                    + Add to Collection
+                                    + Add to collection
                                 </button>
                             </form>
                         {% endif %}
                     {% else %}
-                        <a href="{% url 'login' %}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to Add</a>
+                        {% url 'album_detail' item.id as selected_album %}
+                        <a href="{% url 'login' %}?next={{ selected_album|urlencode }}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to save</a>
                     {% endif %}
                     
                 </div>
@@ -109,7 +108,7 @@
             {% if pagination.pages > 1 %}
             <div class="mt-12 flex justify-center items-center gap-4">
                 {% if pagination.page > 1 %}
-                    <a href="?q={{ query }}&page={{ pagination.page|add:'-1' }}&sort={{ current_sort }}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:bg-zinc-800 transition">
+                    <a href="{% querystring page=pagination.page|add:'-1' %}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:bg-zinc-800 transition">
                         &larr; Previous
                     </a>
                 {% endif %}
@@ -117,7 +116,7 @@
                 <span class="text-zinc-500 font-medium">Page {{ pagination.page }} of {{ pagination.pages }}</span>
                 
                 {% if pagination.page < pagination.pages %}
-                    <a href="?q={{ query }}&page={{ pagination.page|add:'1' }}&sort={{ current_sort }}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:bg-zinc-800 transition">
+                    <a href="{% querystring page=pagination.page|add:'1' %}" class="px-6 py-2 bg-zinc-900 border border-zinc-700 rounded-md text-white hover:bg-zinc-800 transition">
                         Next &rarr;
                     </a>
                 {% endif %}
@@ -126,37 +125,37 @@
 
         {% else %}
             <div class="text-center py-12 text-zinc-500">
-                <p class="text-lg">No records found. Try searching by artist, album title, or release.</p>
+                <p class="text-lg">No records found. Try another artist or album.</p>
             </div>
         {% endif %}
 
     {% else %}
-        <div class="flex justify-between items-end mb-6 border-b border-zinc-800 pb-4 mt-8">
-            <h2 class="divider">Popular with Collectors</h2>
+        <div class="edge mb-6">
+            <h2 class="divider"><span>Popular with Collectors</span></h2>
         </div>
-
         {% if popular_records %}
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {% for record in popular_records %}
                 <div class="catalog-entry flex flex-col">
                     
-                    <a href="{% url 'album_detail' record.discogs_id %}" class="block mb-4">
+                    <a href="{% detail_url 'album_detail' record.discogs_id %}" class="block mb-4">
                         {% if record.cover_art_url %}
                             <img src="{{ record.cover_art_url }}" alt="{{ record.title }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover rounded-md shadow-lg hover:opacity-80 transition">
                         {% else %}
-                            <div class="w-full aspect-square bg-zinc-800 rounded-md flex items-center justify-center text-zinc-600 hover:bg-zinc-700 transition">No Cover</div>
+                            <span class="paper card-img" role="img" aria-label="Artwork unavailable"></span>
                         {% endif %}
                     </a>
                     
-                    <a href="{% url 'album_detail' record.discogs_id %}" class="hover:text-brand transition cursor-pointer">
+                    <a href="{% detail_url 'album_detail' record.discogs_id %}" class="hover:text-brand transition cursor-pointer">
                         <h3 class="text-md font-bold text-white leading-tight mb-1">{{ record.title }}</h3>
                     </a>
+                    {% if record.year %}<p class="text-zinc-500 text-sm">{{ record.year }}</p>{% endif %}
                     {% if record.artist.discogs_id %}
-                        <a href="{% url 'artist_detail' record.artist.discogs_id %}" class="block mb-4 group cursor-pointer">
+                        <a href="{% detail_url 'artist_detail' record.artist.discogs_id %}" class="block mb-4 group cursor-pointer">
                             <p class="text-sm text-zinc-400 group-hover:text-brand transition">{{ record.artist.name }}</p>
                         </a>
                     {% else %}
-                        <a href="{% url 'sync_artist' record.artist.id %}" class="block mb-4 group cursor-pointer" title="Sync this artist from Discogs">
+                        <a href="{% detail_url 'sync_artist' record.artist.id %}" class="block mb-4 group cursor-pointer" title="Sync this artist from Discogs">
                             <p class="text-sm text-zinc-400 group-hover:text-brand transition">{{ record.artist.name }}</p>
                         </a>
                     {% endif %}
@@ -165,7 +164,7 @@
                         {% if record.discogs_id|stringformat:"s" in user_collection_ids %}
                             <button disabled class="mt-auto w-full bg-zinc-900/50 text-zinc-500 font-semibold py-2 rounded-md cursor-not-allowed border border-zinc-800 flex items-center justify-center gap-2 text-sm">
                                 <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                In Collection
+                                In collection
                             </button>
                         {% else %}
                             <form method="POST" action="{% url 'add_record' %}" class="mt-auto">
@@ -173,12 +172,13 @@
                                 <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <button type="submit" class="w-full bg-zinc-800 hover:bg-brand hover:text-zinc-950 text-white font-semibold py-2 rounded-md transition cursor-pointer text-sm">
-                                    + Add to Collection
+                                    + Add to collection
                                 </button>
                             </form>
                         {% endif %}
                     {% else %}
-                        <a href="{% url 'login' %}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to Add</a>
+                        {% url 'album_detail' record.discogs_id as selected_album %}
+                        <a href="{% url 'login' %}?next={{ selected_album|urlencode }}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to save</a>
                     {% endif %}
                     
                 </div>

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static catalog %}
 
 {% block title %}@{{ profile_user.username }} - recordshelf{% endblock %}
 
@@ -56,81 +57,15 @@
             padding: 5.5rem 1rem 2rem;
         }
 
-        #share-shelf-card {
-            width: 920px;
-            max-width: 920px;
-            flex-shrink: 0;
-        }
-
-        #share-shelf-card [data-share-content] {
-            padding: 3rem;
-        }
-
-        #share-shelf-card [data-share-profile-image],
-        #share-shelf-card [data-share-profile-fallback] {
-            width: 5rem;
-            height: 5rem;
-        }
-
-        #share-shelf-card [data-share-username] {
-            font-size: 3rem;
-            line-height: 1;
-        }
-
-        #share-shelf-card [data-share-tagline] {
-            font-size: 1rem;
-            line-height: 1.625;
-        }
-
-        #share-shelf-card [data-share-stat-value] {
-            font-size: 3rem;
-            line-height: 1;
-        }
-
-        #share-shelf-card [data-share-stat-label] {
-            font-size: 0.75rem;
-            line-height: 1rem;
-        }
-
-        #share-shelf-card [data-share-current-image] {
-            width: 4rem;
-            height: 4rem;
-        }
-
-        #share-shelf-card [data-share-current-title] {
-            font-size: 1.25rem;
-            line-height: 1.75rem;
-        }
-
-        #share-shelf-card [data-share-grid] {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 1.25rem;
-        }
-
-        #share-shelf-card [data-share-record-title] {
-            font-size: 1rem;
-            line-height: 1.5rem;
-        }
-
-        #share-shelf-card [data-share-record-artist] {
-            font-size: 0.875rem;
-            line-height: 1.25rem;
-        }
     }
 </style>
 
-<div id="profile-page" class="py-8 px-4 sm:px-6">
+<div id="profile-page" data-is-owner="{% if request.user == profile_user %}true{% else %}false{% endif %}" data-full="{% if owner_shelf_record_ids|length >= 6 %}true{% endif %}" class="py-8 px-4 sm:px-6">
 
     <div class="identity max-w-5xl mx-auto mb-16 border-b border-zinc-900 pb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
         
         <div class="flex items-center gap-6 md:gap-8">
-            {% if profile_user.profile_picture %}
-                <img src="{{ profile_user.profile_picture.url }}" alt="{{ profile_user.username }}" class="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover border-2 border-zinc-800 shadow-xl shrink-0">
-            {% else %}
-                <div class="w-20 h-20 md:w-24 md:h-24 rounded-full bg-zinc-900 flex items-center justify-center text-2xl font-black text-zinc-600 border-2 border-zinc-800 shadow-xl shrink-0">
-                    {{ profile_user.username|make_list|first|upper }}
-                </div>
-            {% endif %}
+            {% include 'partials/avatar.html' with person=profile_user %}
 
             <div>
                 <h1{% if profile_user.username|length > 15 %} class="long-handle"{% endif %}>@{{ profile_user.username }}</h1>
@@ -167,12 +102,8 @@
             {% endif %}
             {% if favorite_item %}
             <div class="spin relative flex items-center gap-4 bg-zinc-950/60 backdrop-blur-md p-4 rounded-xl border border-zinc-900 shadow-xl w-full md:w-72 hover:border-emerald-500/30 transition-colors duration-300">
-                <a href="{% url 'album_detail' favorite_item.record.discogs_id %}" class="shrink-0 block relative">
-                    {% if favorite_item.record.cover_art_url %}
-                        <img src="{{ favorite_item.record.cover_art_url }}" alt="{{ favorite_item.record.title }}" referrerpolicy="no-referrer" class="w-16 h-16 rounded shadow-md object-cover border border-zinc-800">
-                    {% else %}
-                        <div class="w-16 h-16 bg-zinc-900 rounded flex items-center justify-center text-zinc-700 text-xs border border-zinc-800">No Art</div>
-                    {% endif %}
+                <a href="{% detail_url 'album_detail' favorite_item.record.discogs_id %}" class="shrink-0 block relative">
+                    {% include 'partials/art.html' with record=favorite_item.record %}
                 </a>
                 <div class="overflow-hidden">
                     <p class="text-emerald-300 text-xs font-medium mb-1 flex items-center gap-2 select-none">
@@ -181,13 +112,13 @@
                         </span>
                         Currently Spinning
                     </p>
-                    <a href="{% url 'album_detail' favorite_item.record.discogs_id %}" class="spin-title hover:text-emerald-400 transition text-sm font-bold text-white block leading-tight" title="{{ favorite_item.record.title }}">
+                    <a href="{% detail_url 'album_detail' favorite_item.record.discogs_id %}" class="spin-title hover:text-emerald-400 transition text-sm font-bold text-white block leading-tight" title="{{ favorite_item.record.title }}">
                         {{ favorite_item.record.title }}
                     </a>
                     {% if favorite_item.record.artist.discogs_id %}
-                        <a href="{% url 'artist_detail' favorite_item.record.artist.discogs_id %}" class="text-xs text-zinc-500 truncate mt-0.5 hover:text-emerald-400 transition block">{{ favorite_item.record.artist.name }}</a>
+                        <a href="{% detail_url 'artist_detail' favorite_item.record.artist.discogs_id %}" class="text-xs text-zinc-500 truncate mt-0.5 hover:text-emerald-400 transition block">{{ favorite_item.record.artist.name }}</a>
                     {% else %}
-                        <a href="{% url 'sync_artist' favorite_item.record.artist.id %}" class="text-xs text-zinc-500 truncate mt-0.5 hover:text-emerald-400 transition block" title="Sync this artist from Discogs">{{ favorite_item.record.artist.name }}</a>
+                        <a href="{% detail_url 'sync_artist' favorite_item.record.artist.id %}" class="text-xs text-zinc-500 truncate mt-0.5 hover:text-emerald-400 transition block" title="Sync this artist from Discogs">{{ favorite_item.record.artist.name }}</a>
                     {% endif %}
                 </div>
             </div>
@@ -201,12 +132,12 @@
         
         <div class="shelf-tools">
             <div class="flex items-center gap-3">
-                <h2 class="divider">On the shelf</h2>
+                <h2 class="divider"><span>On the shelf</span></h2>
             </div>
             
             <div class="flex items-center gap-4">
-                {% if request.user == profile_user %}
-                    <span class="text-[10px] font-bold text-zinc-600 uppercase tracking-wider">Drag to sequence</span>
+                {% if request.user == profile_user and shelf_items|length > 1 %}
+                    <button type="button" id="arrange" aria-pressed="false" hidden>Arrange</button>
                 {% endif %}
                 {% if request.user.is_authenticated and request.user != profile_user %}
                     <form method="POST" action="{% url 'toggle_follow' profile_user.username %}" class="m-0">
@@ -229,76 +160,65 @@
         
         <div class="bin">
             {% if shelf_items %}
-            <div id="shelf-container" 
-                 data-is-owner="{% if request.user == profile_user %}true{% else %}false{% endif %}"
+            <div id="shelf-container"
                  data-update-url="{% url 'update_shelf_order' %}"
                  class="flex flex-wrap justify-center gap-3 md:gap-5 items-end relative z-10 pb-1">
                 
                 {% for item in shelf_items %}
                 <div data-id="{{ item.record.id }}" class="shelf-slot">
-                    <button type="button" 
-                            onclick="openShelfModal(this)"
-                            data-cover="{{ item.record.cover_art_url|default:'' }}"
-                            data-title="{{ item.record.title }}"
-                            data-artist="{{ item.record.artist.name }}"
-                            data-artist-id="{{ item.record.artist.discogs_id|default:'' }}"
-                            data-local-artist-id="{{ item.record.artist.id }}"
-                            data-variant="{{ item.variant_description|default:'' }}"
-                            data-discogs="{{ item.record.discogs_id }}"
-                            data-item-id="{{ item.id }}"
-                            data-in-collection="{% if item.record.discogs_id|stringformat:'s' in user_collection_discogs_ids %}true{% else %}false{% endif %}"
-                            data-in-wishlist="{% if item.record.discogs_id|stringformat:'s' in user_wishlist_discogs_ids %}true{% else %}false{% endif %}"
-                            class="sleeve" aria-label="Inspect {{ item.record.title }} by {{ item.record.artist.name }}" aria-haspopup="dialog">
-                        {% if item.record.cover_art_url %}
-                            <img src="{{ item.record.cover_art_url }}" alt="{{ item.record.title }}" referrerpolicy="no-referrer" draggable="false">
-                        {% else %}
-                            <span class="paper">{{ item.record.title }}</span>
-                        {% endif %}
-                    </button>
+                    {% include 'partials/inspect_cover.html' with featured=True %}
+                    {% if request.user == profile_user %}
+                        <div class="moves" hidden>
+                            <button data-step="-1" aria-label="Move earlier — {{ item.record.title }}">←</button>
+                            <button data-step="1" aria-label="Move later — {{ item.record.title }}">→</button>
+                        </div>
+                    {% endif %}
                 </div>
                 {% endfor %}
                 
             </div>
             {% else %}
             <div class="py-12 text-center text-zinc-500 font-medium relative z-10 text-sm tracking-wide">
-                {% if request.user == profile_user %}Choose up to six records from your collection to put on display.{% else %}No records on display yet.{% endif %}
+                {% if request.user != profile_user %}
+                    No records on display yet.
+                {% elif total_records %}
+                    Choose up to six records from your collection to put on display.
+                {% else %}
+                    <a class="catalog-link" href="{% url 'search' %}">Find your first record</a>
+                {% endif %}
             </div>
             {% endif %}
         </div>
 
         <div class="lip" aria-hidden="true"></div>
+        <p id="order-status" role="status"></p>
     </section>
 
-    <div id="collection" class="max-w-5xl mx-auto">
-        
-        <div class="catalog-tools">
-            <div class="flex gap-8">
-                <a href="?tab=collection" {% if current_tab != 'wishlist' %}aria-current="page"{% endif %} class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
-                    {% if current_tab != 'wishlist' %}text-white border-emerald-500{% else %}text-zinc-600 border-transparent hover:text-zinc-400{% endif %}">
-                    Collection
-                </a>
-                <a href="?tab=wishlist" {% if current_tab == 'wishlist' %}aria-current="page"{% endif %} class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
-                    {% if current_tab == 'wishlist' %}text-white border-emerald-500{% else %}text-zinc-600 border-transparent hover:text-zinc-400{% endif %}">
-                    Wishlist
-                </a>
+    <div id="collection" tabindex="-1" role="region" aria-label="Records">
+        <div class="catalog-tools edge">
+            <div class="flex">
+                <a class="divider" href="{% querystring tab='collection' q=None page=None %}#collection" {% if current_tab == 'collection' %}aria-current="page"{% endif %}><span>Collection</span></a>
+                <a class="divider" href="{% querystring tab='wishlist' q=None page=None %}#collection" {% if current_tab == 'wishlist' %}aria-current="page"{% endif %}><span>Wishlist</span></a>
             </div>
-            
             <div class="flex items-center gap-4 mb-2">
-                <div class="relative">
-                    <input type="text" id="collection-search" aria-label="Search {% if current_tab == 'wishlist' %}wishlist{% else %}collection{% endif %}" placeholder="{% if current_tab == 'wishlist' %}Search wishlist…{% else %}Search collection…{% endif %}" value="{{ search_query }}" class="bg-zinc-950 border border-zinc-900 text-zinc-300 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full px-3 py-1.5 placeholder-zinc-600 transition-colors">
-                </div>
-                <div class="flex bg-zinc-950 rounded-lg p-1 border border-zinc-900">
-                    <button aria-pressed="true" onclick="ShelfMotion.layout(setGrid, this)" id="btn-grid" class="bg-zinc-900 font-bold transition">Grid</button>
-                    <button aria-pressed="false" onclick="ShelfMotion.layout(setList, this)" id="btn-list" class="font-bold transition">List</button>
+                <form action="#collection" role="search">
+                    <input type="hidden" name="tab" value="{{ current_tab }}">
+                    <input type="hidden" name="view" value="grid">
+                    <input type="search" name="q" id="collection-search" class="w-full px-3" aria-label="Search {{ current_tab }}" placeholder="Search {{ current_tab }}…" value="{{ search_query }}">
+                </form>
+                <div class="flex" id="layouts" hidden>
+                    <button aria-pressed="true" id="btn-grid">Grid</button>
+                    <button aria-pressed="false" id="btn-list">List</button>
                 </div>
             </div>
         </div>
-
+        <p id="catalog-status" role="status"></p>
         <div id="collection-view" class="grid grid-cols-2 md:grid-cols-4 gap-6">
             {% include 'partials/profile_collection.html' %}
         </div>
     </div>
 
+    {% include 'partials/inspection.html' %}
     <section id="share-shelf-stage" role="dialog" aria-modal="true" aria-label="Share shelf" class="hidden fixed inset-0 z-40 bg-zinc-950 overflow-y-auto px-4 py-5 sm:px-8 sm:py-8">
 
         <div id="share-shelf-toolbar" class="fixed top-4 right-4 z-50 flex flex-wrap justify-end gap-2 max-w-[calc(100vw-2rem)]">
@@ -316,13 +236,7 @@
                 <div data-share-content class="relative p-7 sm:p-10 md:p-12">
                     <div data-share-header class="flex items-start justify-between gap-6 border-b border-white/10 pb-7">
                         <div class="flex items-center gap-4 sm:gap-5 min-w-0">
-                            {% if profile_user.profile_picture %}
-                                <img data-share-profile-image src="{% url 'profile_picture_proxy' profile_user.username %}" alt="{{ profile_user.username }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-emerald-500/30 shadow-xl shrink-0">
-                            {% else %}
-                                <div data-share-profile-fallback class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-zinc-900 flex items-center justify-center text-2xl font-black text-emerald-400 border-2 border-emerald-500/30 shadow-xl shrink-0">
-                                    {{ profile_user.username|make_list|first|upper }}
-                                </div>
-                            {% endif %}
+                            {% include 'partials/avatar.html' with person=profile_user share=True %}
                             <div class="min-w-0">
                                 <p data-share-kicker class="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-400 mb-2">RecordShelf</p>
                                 <h2 data-share-username class="text-3xl sm:text-5xl font-black text-white tracking-tight truncate">@{{ profile_user.username }}</h2>
@@ -345,6 +259,8 @@
                         </div>
                         {% if favorite_item.record.cover_art_url %}
                             <img data-share-current-image src="{% url 'share_image_proxy' %}?url={{ favorite_item.record.cover_art_url|urlencode }}" alt="{{ favorite_item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-zinc-800 shadow-lg shrink-0">
+                        {% else %}
+                            <span class="card-img paper"></span>
                         {% endif %}
                         <div class="min-w-0 flex-1">
                             <p data-share-current-kicker class="text-xs font-medium text-emerald-300 mb-1">Currently Spinning</p>
@@ -355,21 +271,21 @@
                     {% endif %}
 
                     <div class="mt-9">
-                        <div class="mb-4 flex items-end justify-between gap-4">
-                            <p data-share-top-label class="text-[10px] font-black uppercase tracking-[0.28em] text-zinc-500">My Shelf</p>
+                        <div class="edge mb-4 flex items-end justify-between gap-4">
+                            <p data-share-top-label class="divider"><span>On the shelf</span></p>
                             <p data-share-top-brand class="text-[10px] font-bold uppercase tracking-[0.22em] text-zinc-600">record-shelf.com</p>
                         </div>
 
                         {% if shelf_items %}
-                        <div data-share-grid class="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+                        <div data-share-grid class="flex flex-wrap justify-center">
                             {% for item in shelf_items %}
                                 {% if forloop.counter <= 6 %}
-                                <div class="group/share-record share-record-card" data-title="{{ item.record.title }}" data-artist="{{ item.record.artist.name }}">
+                                <div class="group/share-record share-record-card" data-id="{{ item.record_id }}" data-title="{{ item.record.title }}" data-artist="{{ item.record.artist.name }}">
                                     <div data-share-record-art class="relative aspect-square rounded-xl border border-zinc-800/80 bg-zinc-900 shadow-[0_18px_35px_rgba(0,0,0,0.45)] overflow-hidden">
                                         {% if item.record.cover_art_url %}
                                             <img src="{% url 'share_image_proxy' %}?url={{ item.record.cover_art_url|urlencode }}" alt="{{ item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover">
                                         {% else %}
-                                            <div class="absolute inset-0 flex items-center justify-center bg-zinc-900 text-zinc-700 text-xs font-bold">No Art</div>
+                                            <span class="card-img paper"></span>
                                         {% endif %}
                                     </div>
                                     <div class="mt-3 min-w-0">
@@ -381,7 +297,7 @@
                             {% endfor %}
                         </div>
                         {% else %}
-                        <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 py-20 text-center text-sm font-bold text-zinc-500">
+                        <div data-share-empty class="my-20 text-center text-sm font-bold text-zinc-500">
                             Shelf waiting for its first spin.
                         </div>
                         {% endif %}
@@ -395,23 +311,6 @@
         </div>
     </section>
 </div>
-
-<script>
-    function setCatalogLayout(list) {
-        const gridButton = document.getElementById('btn-grid');
-        const listButton = document.getElementById('btn-list');
-        gridButton.classList.toggle('bg-zinc-900', !list);
-        listButton.classList.toggle('bg-zinc-900', list);
-        collectionView.className = list ? 'flex flex-col gap-4' : 'grid grid-cols-2 md:grid-cols-4 gap-6';
-        for (const card of collectionView.querySelectorAll('.record-card')) {
-            card.classList.toggle('flex-col', !list);
-            card.classList.toggle('flex-row', list);
-        }
-    }
-
-    function setGrid() { setCatalogLayout(false); }
-    function setList() { setCatalogLayout(true); }
-</script>
 
 <script>
     (function() {
@@ -462,21 +361,10 @@
             window.scrollTo(0, lockedScrollY);
         }
 
-        // Keep the print layout intact and fit the whole preview on small screens.
-        function fitShareCard() {
-            if (shareStage.classList.contains('hidden')) return;
-            const frame = shareCard.parentElement;
-            const padding = parseFloat(getComputedStyle(frame).paddingLeft);
-            const available = frame.clientWidth - 2 * padding;
-            shareCard.style.zoom = window.innerWidth < 768 ? Math.min(1, available / 920) : '';
-        }
-        window.addEventListener('resize', fitShareCard);
-
         function enterShareMode() {
             document.body.classList.add('share-shelf-active');
             shareStage.classList.remove('hidden');
             lockScroll();
-            fitShareCard();
             for (const child of shareStage.parentElement.children) {
                 if (child !== shareStage && !child.inert) {
                     child.inert = true;
@@ -566,11 +454,12 @@
 
         function drawImageCover(context, image, x, y, width, height, radius = 0) {
             if (!image) {
-                fillRoundedRect(context, x, y, width, height, radius, '#18181b');
-                context.fillStyle = '#bdb9ac';
-                context.font = '700 18px Kreon';
-                context.textAlign = 'center';
-                context.fillText('No Art', x + width / 2, y + height / 2 + 6);
+                context.fillStyle = '#f3ead6';
+                context.fillRect(x, y, width, height);
+                context.fillStyle = '#23241f';
+                context.beginPath();
+                context.arc(x + width / 2, y + height / 2, width / 6, 0, Math.PI * 2);
+                context.fill();
                 return;
             }
 
@@ -601,7 +490,7 @@
                 context.save();
                 context.beginPath();
                 context.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
-                context.fillStyle = '#18181b';
+                context.fillStyle = '#34352e';
                 context.fill();
                 context.restore();
                 return;
@@ -802,7 +691,7 @@
             const cardRect = shareCard.getBoundingClientRect();
             const width = shareCard.offsetWidth;
             const height = shareCard.offsetHeight;
-            const scale = Math.min(2, window.devicePixelRatio || 1);
+            const scale = Math.max(2, Math.ceil(1080 / width));
             const canvas = document.createElement('canvas');
             canvas.width = width * scale;
             canvas.height = height * scale;
@@ -825,11 +714,6 @@
 
             if (profileRect) {
                 drawCircleImage(context, profileImage, profileRect.left, profileRect.top, profileRect.width);
-                context.lineWidth = 2;
-                context.strokeStyle = 'rgba(16,185,129,0.72)';
-                context.beginPath();
-                context.arc(profileRect.left + profileRect.width / 2, profileRect.top + profileRect.height / 2, profileRect.width / 2, 0, Math.PI * 2);
-                context.stroke();
                 if (!profileImage) {
                     context.font = elementFont(profileFallback, '700 28px Kreon');
                     context.fillStyle = '#4ce49a';
@@ -843,10 +727,7 @@
 
             const usernameElement = shareCard.querySelector('[data-share-username]');
             const usernameRect = relativeRect(usernameElement, cardRect);
-            const statValueRect = relativeRect(shareCard.querySelector('[data-share-stat-value]'), cardRect);
-            const usernameMaxWidth = usernameRect
-                ? Math.max(usernameRect.width, (statValueRect ? statValueRect.left : headerRect.right) - usernameRect.left - 28)
-                : undefined;
+            const usernameMaxWidth = usernameRect.width;
 
             drawElementText(context, shareCard.querySelector('[data-share-kicker]'), cardRect, { color: '#4ce49a' });
             drawElementText(context, usernameElement, cardRect, { color: '#f3ead6', maxWidth: usernameMaxWidth });
@@ -879,7 +760,7 @@
                 }
 
                 const currentImageElement = currentSpin.querySelector('[data-share-current-image]');
-                const currentImageRect = relativeRect(currentImageElement, cardRect);
+                const currentImageRect = relativeRect(currentImageElement || currentSpin.querySelector('.paper'), cardRect);
                 if (currentImageRect) {
                     await drawDomImage(context, currentImageElement, currentImageRect, elementRadius(currentImageElement, 8));
                     strokeRoundedRect(context, currentImageRect.left, currentImageRect.top, currentImageRect.width, currentImageRect.height, elementRadius(currentImageElement, 8), 'rgba(39,39,42,0.9)', 1);
@@ -893,7 +774,28 @@
                 drawElementText(context, currentSpin.querySelector('[data-share-current-artist]'), cardRect, { color: '#a1a1aa', maxWidth: currentTitleMaxWidth });
             }
 
-            drawElementText(context, shareCard.querySelector('[data-share-top-label]'), cardRect, { color: '#bdb9ac' });
+            const tab = shareCard.querySelector('[data-share-top-label]');
+            const label = relativeRect(tab, cardRect);
+            const edge = relativeRect(tab.parentElement, cardRect);
+            context.fillStyle = '#4ce49a';
+            context.beginPath();
+            context.roundRect(label.left, label.top, label.width, label.height, [9,9,0,0]);
+            context.fill();
+            context.fillStyle = '#8e8c80';
+            context.fillRect(edge.left, edge.bottom - 5, edge.width, 1);
+            context.fillStyle = '#373730';
+            context.fillRect(edge.left, edge.bottom - 4, edge.width, 4);
+            context.save();
+            context.translate(label.left + label.width / 2, label.top + label.height / 2 - 3);
+            context.rotate(-2 * Math.PI / 180);
+            context.fillStyle = '#151512';
+            context.font = elementFont(tab);
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(tab.textContent.trim().toUpperCase(), 0, 0);
+            context.restore();
+            const empty = shareCard.querySelector('[data-share-empty]');
+            if (empty) drawElementText(context, empty, cardRect, {align:'center'});
             drawElementText(context, shareCard.querySelector('[data-share-top-brand]'), cardRect, { color: '#bdb9ac', align: 'right' });
 
             for (const record of Array.from(shareCard.querySelectorAll('.share-record-card')).slice(0, 6)) {
@@ -901,13 +803,6 @@
                 const artRect = relativeRect(art, cardRect);
                 const artRadius = elementRadius(art, 12);
                 const artImage = art.querySelector('img');
-
-                context.save();
-                context.shadowColor = 'rgba(0,0,0,0.45)';
-                context.shadowBlur = 28;
-                context.shadowOffsetY = 16;
-                fillRoundedRect(context, artRect.left, artRect.top, artRect.width, artRect.height, artRadius, '#18181b');
-                context.restore();
 
                 await drawDomImage(context, artImage, artRect, artRadius);
                 strokeRoundedRect(context, artRect.left, artRect.top, artRect.width, artRect.height, artRadius, 'rgba(39,39,42,0.84)', 1);
@@ -1041,271 +936,8 @@
     })();
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const shelf = document.getElementById('shelf-container');
-        if (shelf && window.Sortable && shelf.dataset.isOwner === 'true') {
-            const csrfTokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
-            const csrfToken = csrfTokenInput ? csrfTokenInput.value : '';
-            const updateUrl = shelf.dataset.updateUrl;
-
-            const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-            const sorter = Sortable.create(shelf, {
-                animation: motionPreference.matches ? 0 : 180,
-                onStart() { shelf.classList.add('sorting'); },
-                ghostClass: 'opacity-0', // Custom transparent ghost class for cleaner dragging
-                dragClass: 'scale-105',
-                fallbackOnBody: true,
-                forceFallback: true,
-                onEnd: function (evt) {
-                    shelf.classList.remove('sorting');
-                    const newOrder = Array.from(shelf.children).map(row => parseInt(row.dataset.id));
-                    fetch(updateUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': csrfToken
-                        },
-                        body: JSON.stringify({ order: newOrder })
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if(data.status !== 'success') {
-                            console.error('Failed to preserve sequence:', data.message);
-                        }
-                    })
-                    .catch(error => console.error('Sequence logging connection drop:', error));
-                }
-            });
-            motionPreference.addEventListener('change', e => sorter.option('animation', e.matches ? 0 : 180));
-        }
-    });
-
-    let searchTimeout, pendingSearch;
-    const searchInput = document.getElementById('collection-search');
-    const collectionView = document.getElementById('collection-view');
-    const currentTab = new URLSearchParams(window.location.search).get('tab') || 'collection';
-
-    if (searchInput) {
-        searchInput.addEventListener('input', function(e) {
-            clearTimeout(searchTimeout);
-            pendingSearch?.abort();
-            searchTimeout = setTimeout(() => {
-                fetchCollection(e.target.value, 1);
-            }, 300);
-        });
-    }
-
-    function loadPage(page) {
-        clearTimeout(searchTimeout);
-        const query = searchInput ? searchInput.value : '';
-        fetchCollection(query, page);
-    }
-
-    window.addEventListener('popstate', () => {
-        const params = new URLSearchParams(window.location.search);
-        clearTimeout(searchTimeout);
-        searchInput.value = params.get('q') || '';
-        fetchCollection(searchInput.value, params.get('page') || 1, false);
-    });
-
-    function fetchCollection(query, page, pushHistory = true) {
-        pendingSearch?.abort();
-        pendingSearch = new AbortController();
-        const url = new URL(window.location.href);
-        url.searchParams.set('q', query);
-        url.searchParams.set('page', page);
-        url.searchParams.set('tab', currentTab);
-
-        fetch(url, {
-            signal: pendingSearch.signal,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-        .then(response => {
-            if (!response.ok) throw new Error('Collection request failed: ' + response.status);
-            return response.text();
-        })
-        .then(html => {
-            collectionView.innerHTML = html;
-            
-            // Re-apply list mode styling if it was currently active
-            if (document.getElementById('btn-list').classList.contains('bg-zinc-900')) {
-                setList();
-            }
-            
-            if (pushHistory) window.history.pushState({}, '', url);
-            ShelfMotion.results(collectionView);
-        })
-        .catch(error => {
-            if (error.name !== 'AbortError') console.error('Error fetching collection:', error);
-        });
-    }
-
-    // Modal Logic
-    function openShelfModal(button) {
-        // Populate Data
-        const title = button.getAttribute('data-title');
-        const artist = button.getAttribute('data-artist');
-        const artistId = button.getAttribute('data-artist-id');
-        const localArtistId = button.getAttribute('data-local-artist-id');
-        const cover = button.getAttribute('data-cover');
-        const variant = button.getAttribute('data-variant');
-        const discogsId = button.getAttribute('data-discogs');
-        const itemId = button.getAttribute('data-item-id');
-
-        const titleElement = document.getElementById('modal-title');
-        titleElement.textContent = title;
-        titleElement.href = `/collection/album/${discogsId}/`;
-        
-        const artistElement = document.getElementById('modal-artist');
-        artistElement.textContent = artist;
-        if (artistId || localArtistId) {
-            const link = document.createElement('a');
-            link.href = artistId ? `/collection/artist/${artistId}/` : `/collection/artist/sync/${localArtistId}/`;
-            if (!artistId) link.title = 'Sync this artist from Discogs';
-            link.textContent = artist;
-            artistElement.replaceChildren(link);
-        }
-
-        const variantElement = document.getElementById('modal-variant');
-        if (variant) {
-            variantElement.textContent = variant;
-            variantElement.classList.remove('hidden');
-        } else {
-            variantElement.classList.add('hidden');
-        }
-        
-        const coverImg = document.getElementById('modal-cover');
-        const noCover = document.getElementById('modal-no-cover');
-        if (cover) {
-            coverImg.src = cover;
-            coverImg.alt = title;
-            coverImg.classList.remove('hidden');
-            noCover.classList.add('hidden');
-        } else {
-            coverImg.classList.add('hidden');
-            noCover.classList.remove('hidden');
-        }
-
-        // Generate Links
-        document.getElementById('modal-details-link').href = `/collection/album/${discogsId}/`;
-        
-        // Setup forms
-        const isOwner = document.getElementById('shelf-container').getAttribute('data-is-owner') === 'true';
-        const ownerActions = document.getElementById('modal-owner-actions');
-        const visitorActions = document.getElementById('modal-visitor-actions');
-        
-        if (isOwner) {
-            ownerActions.classList.remove('hidden');
-            visitorActions.classList.add('hidden');
-            document.getElementById('modal-remove-shelf-form').action = `/collection/item/${itemId}/toggle-shelf/`;
-            document.getElementById('modal-remove-collection-form').action = `/collection/item/${itemId}/remove/`;
-        } else {
-            ownerActions.classList.add('hidden');
-            visitorActions.classList.remove('hidden');
-            document.getElementById('modal-visitor-discogs-id').value = discogsId;
-            document.getElementById('modal-visitor-wishlist-id').value = discogsId;
-
-            // Handle Visitor Collection Tracking
-            const inCollection = button.getAttribute('data-in-collection') === 'true';
-            const inWishlist = button.getAttribute('data-in-wishlist') === 'true';
-            
-            const addForm = document.getElementById('modal-visitor-add-form');
-            const inCollectionTag = document.getElementById('modal-visitor-in-collection');
-            const wishlistBtn = document.getElementById('modal-visitor-wishlist-btn');
-
-            if (inCollection) {
-                addForm.classList.add('hidden');
-                inCollectionTag.classList.remove('hidden');
-                inCollectionTag.classList.add('flex');
-            } else {
-                addForm.classList.remove('hidden');
-                inCollectionTag.classList.remove('flex');
-                inCollectionTag.classList.add('hidden');
-            }
-
-            if (inWishlist) {
-                wishlistBtn.classList.replace('text-zinc-500', 'text-emerald-500');
-                wishlistBtn.innerHTML = '★ In Wishlist';
-            } else {
-                wishlistBtn.classList.replace('text-emerald-500', 'text-zinc-500');
-                wishlistBtn.innerHTML = '★ Wishlist';
-            }
-        }
-
-        ShelfMotion.inspect(button);
-    }
-
-    function closeShelfModal() {
-        ShelfMotion.dismiss();
-    }
-</script>
-
-<dialog id="shelf-modal" aria-labelledby="modal-title">
-    <div id="shelf-modal-backdrop" onclick="closeShelfModal()"></div>
-    <div id="shelf-modal-content">
-        <button aria-label="Close record" autofocus type="button" onclick="closeShelfModal()" class="absolute top-4 right-4 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-zinc-800 transition backdrop-blur-md">
-            ✕
-        </button>
-
-        <div class="close-look">
-            <div class="vinyl" aria-hidden="true"></div>
-            <div class="picked">
-                <img id="modal-cover" alt="" referrerpolicy="no-referrer" class="hidden">
-                <div id="modal-no-cover" class="paper">No cover available</div>
-            </div>
-        </div>
-        <div class="liner">
-            <a id="modal-title" href="#" class="block text-2xl font-black text-white hover:text-emerald-400 leading-tight mb-1 truncate transition"></a>
-            <p id="modal-artist" class="text-zinc-400 font-medium mb-1 truncate"></p>
-            <p id="modal-variant" class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6 truncate hidden"></p>
-
-            <!-- Dynamic Owner/Visitor Actions -->
-            <div id="modal-owner-actions" class="hidden flex flex-col gap-3">
-                <form id="modal-remove-shelf-form" method="POST" action="" class="m-0">
-                    {% csrf_token %}
-                    <button type="submit" class="shelf-action w-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-sm font-bold py-3 rounded-md transition-colors cursor-pointer">
-                        Remove from Shelf
-                    </button>
-                </form>
-                <form id="modal-remove-collection-form" method="POST" action="" class="m-0" onsubmit="return confirm('Are you sure you want to remove this from your collection?');">
-                    {% csrf_token %}
-                    <button type="submit" class="w-full bg-zinc-950 border border-zinc-900/50 hover:bg-red-950/30 text-red-500 hover:border-red-900/50 text-sm font-bold py-3 rounded-md transition-colors cursor-pointer">
-                        Remove from Collection
-                    </button>
-                </form>
-            </div>
-
-            <div id="modal-visitor-actions" class="hidden flex flex-col gap-3">
-                <div id="modal-visitor-in-collection" class="hidden w-full bg-emerald-950/40 border border-emerald-900/40 text-emerald-500 items-center justify-center text-xs font-bold py-3 rounded-md">
-                    ✓ In Collection
-                </div>
-                <form id="modal-visitor-add-form" method="POST" action="{% url 'add_record' %}" class="m-0">
-                    {% csrf_token %}
-                    <input type="hidden" id="modal-visitor-discogs-id" name="discogs_id" value="">
-                    <input type="hidden" name="next" value="{{ request.path }}">
-                    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold py-3 rounded-md transition-colors cursor-pointer h-full">
-                        + Collection
-                    </button>
-                </form>
-                <form method="POST" action="{% url 'toggle_wishlist' %}" class="m-0">
-                    {% csrf_token %}
-                    <input type="hidden" id="modal-visitor-wishlist-id" name="discogs_id" value="">
-                    <input type="hidden" name="next" value="{{ request.path }}">
-                    <button id="modal-visitor-wishlist-btn" type="submit" class="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold py-3 rounded-md transition-colors cursor-pointer h-full">
-                        ★ Wishlist
-                    </button>
-                </form>
-            </div>
-
-            <a id="modal-details-link" href="#" class="mt-4 block w-full text-center text-zinc-500 hover:text-white text-xs font-semibold py-2 transition">
-                View Full Album Details &rarr;
-            </a>
-
-        </div>
-    </div>
-</dialog>
+{% if request.user == profile_user and shelf_items|length > 1 %}
+<script defer src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+{% endif %}
+<script defer src="{% static 'js/catalog.js' %}"></script>
 {% endblock %}

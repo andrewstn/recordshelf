@@ -1,0 +1,35 @@
+{% load catalog %}
+<div class="record-card flex flex-col" data-record="{{ record.id }}">
+    {% if item %}
+        {% include 'partials/inspect_cover.html' %}
+    {% else %}
+        <a href="{% detail_url 'album_detail' record.discogs_id %}" aria-label="{{ record.title }}" class="card-cover">
+            {% include 'partials/art.html' %}
+        </a>
+    {% endif %}
+    <div class="card-text flex flex-col grow">
+        <a href="{% detail_url 'album_detail' record.discogs_id %}" class="hover:text-emerald-400">
+            <h3 class="font-bold leading-tight mb-1">{{ record.title }}</h3>
+        </a>
+        <a href="{% if record.artist.discogs_id %}{% detail_url 'artist_detail' record.artist.discogs_id %}{% else %}{% detail_url 'sync_artist' record.artist.id %}{% endif %}" class="text-zinc-500 hover:text-emerald-400">{{ record.artist.name }}</a>
+        {% if item.variant_description or item.rating %}
+            <p class="copy-details">{{ item.variant_description|default:"" }}{% if item.variant_description and item.rating %} · {% endif %}{% if item.rating %}★ {{ item.rating }}/5{% endif %}</p>
+        {% endif %}
+        {% if not item and request.user == profile_user %}
+            <div class="mt-auto pt-3 grid grid-cols-2 gap-2">
+                <form method="post" action="{% url 'add_record' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button class="w-full text-emerald-400 border border-zinc-800">Add to collection</button>
+                </form>
+                <form method="post" action="{% url 'toggle_wishlist' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button class="w-full warning border border-zinc-800">Remove</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</div>

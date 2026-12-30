@@ -47,7 +47,7 @@ def get_or_create_record(discogs_id):
         artist=artist,
         year=album_data.get('year'),
         # Ensure your dictionary keys match what fetch_discogs_master returns!
-        cover_art_url=album_data.get('images', [{}])[0].get('resource_url', '')
+        cover_art_url=(album_data.get('images') or [{}])[0].get('resource_url') or ''
     )
     
     return record

@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 
+{% block title %}Account settings — recordshelf{% endblock %}
+
 {% block content %}
 <div class="shop-form max-w-3xl mx-auto">
     
@@ -19,13 +21,7 @@
             {% csrf_token %}
             
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
-                {% if request.user.profile_picture %}
-                    <img src="{{ request.user.profile_picture.url }}" class="w-20 h-20 rounded-full object-cover border border-zinc-700 shadow-lg">
-                {% else %}
-                    <div class="w-20 h-20 rounded-full bg-zinc-800 flex items-center justify-center text-2xl font-bold text-zinc-500 border border-zinc-700 shadow-lg">
-                        {{ request.user.username|make_list|first|upper }}
-                    </div>
-                {% endif %}
+                {% include 'partials/avatar.html' with person=request.user %}
                 <div class="grow min-w-0 max-w-full">
                     <label class="block text-sm font-medium text-zinc-400 mb-2" for="{{ profile_form.profile_picture.id_for_label }}">Change Avatar</label>
                     {{ profile_form.profile_picture }}

@@ -1,0 +1,26 @@
+{% load catalog %}
+{% detail_url 'album_detail' item.record.discogs_id as album_url %}
+<a class="{% if featured %}sleeve{% else %}card-cover{% endif %}" data-inspect
+   aria-label="Inspect {{ item.record.title }} by {{ item.record.artist.name }}" draggable="false"
+   data-title="{{ item.record.title }}" data-artist="{{ item.record.artist.name }}"
+   data-artist-url="{% if item.record.artist.discogs_id %}{% detail_url 'artist_detail' item.record.artist.discogs_id %}{% else %}{% detail_url 'sync_artist' item.record.artist.id %}{% endif %}"
+   data-album="{{ album_url }}" data-variant="{{ item.variant_description|default:'' }}"
+   data-rating="{{ item.rating|default:'' }}" data-record="{{ item.record_id }}"
+   {% if request.user == profile_user %}
+   href="{% url 'edit_item' item.id %}?next={{ request.get_full_path|urlencode }}"
+   data-shelf="{% url 'toggle_shelf' item.id %}" data-spin="{% url 'toggle_favorite' item.id %}"
+   data-remove="{% url 'remove_item' item.id %}"
+   data-shelved="{% if item.record_id in owner_shelf_record_ids %}true{% else %}false{% endif %}"
+   data-spinning="{% if favorite_record_id == item.record_id %}true{% else %}false{% endif %}"
+   {% else %}
+   href="{{ album_url }}"
+   {% if user.is_authenticated %}
+   data-discogs="{{ item.record.discogs_id }}"
+   data-owned="{% if item.record.discogs_id|stringformat:'s' in user_collection_discogs_ids %}true{% endif %}"
+   data-wanted="{% if item.record.discogs_id|stringformat:'s' in user_wishlist_discogs_ids %}true{% endif %}"
+   {% else %}
+   data-login="{% url 'login' %}?next={{ album_url|urlencode }}"
+   {% endif %}
+   {% endif %}>
+    {% include 'partials/art.html' with record=item.record %}
+</a>
