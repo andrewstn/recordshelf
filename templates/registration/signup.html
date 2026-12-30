@@ -1,21 +1,21 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="max-w-md mx-auto py-16">
+<div class="account shop-form max-w-md mx-auto">
     <div class="text-center mb-8">
         <h1 class="text-3xl font-black text-white mb-2">Create an Account</h1>
         <p class="text-zinc-400">Start tracking your records.</p>
     </div>
     
-    <form method="POST" class="bg-zinc-900/50 border border-zinc-800 p-8 rounded-xl shadow-xl">
+    <form method="POST" class="form-panel">
         {% csrf_token %}
         
         <div class="space-y-5">
             {% for field in form %}
                 <div>
-                    <label class="block text-sm font-bold text-zinc-400 mb-2">{{ field.label }}</label>
+                    <label for="{{ field.id_for_label }}" class="block text-sm font-bold text-zinc-400 mb-2">{{ field.label }}</label>
                     <!-- We manually render the input to inject our Tailwind classes -->
-                    <input type="{{ field.field.widget.input_type|default:'text' }}" name="{{ field.html_name }}" {% if field.field.required %}required{% endif %} class="w-full bg-zinc-900 border border-zinc-700 rounded-md p-3 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition">
+                    <input type="{{ field.field.widget.input_type|default:'text' }}" id="{{ field.id_for_label }}" name="{{ field.html_name }}" {% if field.field.required %}required{% endif %} class="w-full bg-zinc-900 border border-zinc-700 rounded-md p-3 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition">
                     
                     {% if field.help_text %}
                         <div class="form-help-text text-[11px] leading-relaxed text-zinc-500 mt-2">{{ field.help_text|safe }}</div>
@@ -28,7 +28,7 @@
             {% endfor %}
         </div>
         
-        <button type="submit" class="w-full bg-brand text-zinc-950 py-3 rounded-md font-bold hover:bg-white transition mt-8 cursor-pointer shadow-lg shadow-brand/20">
+        <button type="submit" class="w-full bg-brand text-zinc-950 py-3 rounded-md font-bold hover:bg-white transition mt-8 cursor-pointer">
             Create Account
         </button>
     </form>
@@ -39,17 +39,4 @@
     </p>
 </div>
 
-<style>
-    .form-help-text ul {
-        list-style-type: none;
-        padding-left: 0;
-        margin-top: 0.35rem;
-    }
-    .form-help-text li {
-        color: #71717a;
-        font-size: 0.6875rem;
-        line-height: 1.35;
-        margin-top: 0.18rem;
-    }
-</style>
 {% endblock %}

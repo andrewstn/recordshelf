@@ -35,50 +35,6 @@
         padding: 0 !important;
     }
 
-    .current-spin-marquee {
-        max-width: 100%;
-        overflow: hidden;
-        white-space: nowrap;
-    }
-
-    .current-spin-marquee__text {
-        display: inline-block;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        vertical-align: top;
-        white-space: nowrap;
-    }
-
-    .current-spin-marquee[data-scrollable="true"] .current-spin-marquee__text {
-        max-width: none;
-        overflow: visible;
-        padding-right: 1.5rem;
-        text-overflow: clip;
-        animation: current-spin-scroll var(--scroll-duration, 8s) ease-in-out infinite;
-    }
-
-    @keyframes current-spin-scroll {
-        0%, 14% {
-            transform: translateX(0);
-        }
-        50%, 64% {
-            transform: translateX(calc(-1 * var(--scroll-distance, 0px)));
-        }
-        100% {
-            transform: translateX(0);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .current-spin-marquee[data-scrollable="true"] .current-spin-marquee__text {
-            animation: none;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-    }
-
     @media (max-width: 767px) {
         #share-shelf-stage {
             overflow: auto;
@@ -95,7 +51,7 @@
         #share-shelf-viewport {
             align-items: flex-start;
             justify-content: flex-start;
-            min-width: 920px;
+            min-width: 0;
             min-height: 100%;
             padding: 5.5rem 1rem 2rem;
         }
@@ -103,6 +59,7 @@
         #share-shelf-card {
             width: 920px;
             max-width: 920px;
+            flex-shrink: 0;
         }
 
         #share-shelf-card [data-share-content] {
@@ -164,7 +121,7 @@
 
 <div id="profile-page" class="py-8 px-4 sm:px-6">
 
-    <div class="max-w-5xl mx-auto mb-16 border-b border-zinc-900 pb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+    <div class="identity max-w-5xl mx-auto mb-16 border-b border-zinc-900 pb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
         
         <div class="flex items-center gap-6 md:gap-8">
             {% if profile_user.profile_picture %}
@@ -176,7 +133,7 @@
             {% endif %}
 
             <div>
-                <h1 class="text-3xl md:text-4xl font-black text-white mb-1.5 tracking-tight">@{{ profile_user.username }}</h1>
+                <h1{% if profile_user.username|length > 15 %} class="long-handle"{% endif %}>@{{ profile_user.username }}</h1>
                 
                 {% if profile_user.tagline %}
                     <p class="text-zinc-400 text-sm md:text-base mb-4 max-w-xl leading-relaxed">{{ profile_user.tagline }}</p>
@@ -184,7 +141,7 @@
                     <div class="mb-3"></div>
                 {% endif %}
                 
-                <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <div class="counts flex flex-wrap gap-2 text-xs font-semibold">
                     <div class="bg-zinc-950 border border-zinc-900 px-3 py-1.5 rounded-md text-zinc-400">
                         <span class="text-white font-bold">{{ total_records }}</span> record{{ total_records|pluralize }}
                     </div>
@@ -209,7 +166,7 @@
             </div>
             {% endif %}
             {% if favorite_item %}
-            <div class="relative flex items-center gap-4 bg-zinc-950/60 backdrop-blur-md p-4 rounded-xl border border-zinc-900 shadow-xl w-full md:w-72 hover:border-emerald-500/30 transition-colors duration-300">
+            <div class="spin relative flex items-center gap-4 bg-zinc-950/60 backdrop-blur-md p-4 rounded-xl border border-zinc-900 shadow-xl w-full md:w-72 hover:border-emerald-500/30 transition-colors duration-300">
                 <a href="{% url 'album_detail' favorite_item.record.discogs_id %}" class="shrink-0 block relative">
                     {% if favorite_item.record.cover_art_url %}
                         <img src="{{ favorite_item.record.cover_art_url }}" alt="{{ favorite_item.record.title }}" referrerpolicy="no-referrer" class="w-16 h-16 rounded shadow-md object-cover border border-zinc-800">
@@ -224,8 +181,8 @@
                         </span>
                         Currently Spinning
                     </p>
-                    <a href="{% url 'album_detail' favorite_item.record.discogs_id %}" class="current-spin-marquee hover:text-emerald-400 transition text-sm font-bold text-white block leading-tight" title="{{ favorite_item.record.title }}">
-                        <span class="current-spin-marquee__text">{{ favorite_item.record.title }}</span>
+                    <a href="{% url 'album_detail' favorite_item.record.discogs_id %}" class="spin-title hover:text-emerald-400 transition text-sm font-bold text-white block leading-tight" title="{{ favorite_item.record.title }}">
+                        {{ favorite_item.record.title }}
                     </a>
                     {% if favorite_item.record.artist.discogs_id %}
                         <a href="{% url 'artist_detail' favorite_item.record.artist.discogs_id %}" class="text-xs text-zinc-500 truncate mt-0.5 hover:text-emerald-400 transition block">{{ favorite_item.record.artist.name }}</a>
@@ -240,11 +197,11 @@
     </div>
 
 
-    <div class="max-w-350 mx-auto mb-24 relative group/shelf perspective-[1000px]">
+    <section class="display-shelf">
         
-        <div class="flex items-end justify-between mb-4 px-4 md:px-8">
+        <div class="shelf-tools">
             <div class="flex items-center gap-3">
-                <h2 class="text-xs font-black uppercase tracking-[0.25em] text-zinc-500 select-none">My Record Shelf</h2>
+                <h2 class="divider">On the shelf</h2>
             </div>
             
             <div class="flex items-center gap-4">
@@ -261,16 +218,16 @@
                         {% endif %}
                     </form>
                 {% endif %}
+                <button type="button" id="share-shelf-toggle" class="inline-flex w-full sm:w-auto items-center justify-center gap-2 bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800 hover:border-emerald-500/30 px-4 py-2.5 rounded-md text-xs font-bold transition shadow-sm group/share-toggle cursor-pointer">
+                <svg class="w-3.5 h-3.5 text-zinc-500 group-hover/share-toggle:text-emerald-400 transition" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 8a3 3 0 100-6 3 3 0 000 6zM17 14a3 3 0 100-6 3 3 0 000 6zM7 22a3 3 0 100-6 3 3 0 000 6zM9.6 7.1l4.8 2.8M14.4 14.1l-4.8 2.8" />
+                </svg>
+                Share Shelf
+            </button>
             </div>
         </div>
         
-        <div class="relative bg-emerald-950/10 backdrop-blur-sm rounded-t-2xl border border-emerald-900/40 pt-12 pb-2 px-4 md:px-8 shadow-2xl shadow-emerald-950/20 transition-all duration-500 group-hover/shelf:border-emerald-500/30">
-            
-            <div class="absolute inset-0 rounded-t-2xl bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.14),transparent_65%)] pointer-events-none z-0 transition-opacity duration-500 group-hover/shelf:opacity-100"></div>
-            
-            <div class="absolute inset-y-0 left-0 w-8 md:w-16 rounded-tl-2xl bg-linear-to-r from-emerald-950/90 via-zinc-900/60 to-transparent z-20 pointer-events-none"></div>
-            <div class="absolute inset-y-0 right-0 w-8 md:w-16 rounded-tr-2xl bg-linear-to-l from-emerald-950/90 via-zinc-900/60 to-transparent z-20 pointer-events-none"></div>
-
+        <div class="bin">
             {% if shelf_items %}
             <div id="shelf-container" 
                  data-is-owner="{% if request.user == profile_user %}true{% else %}false{% endif %}"
@@ -278,10 +235,7 @@
                  class="flex flex-wrap justify-center gap-3 md:gap-5 items-end relative z-10 pb-1">
                 
                 {% for item in shelf_items %}
-                <div data-id="{{ item.record.id }}" class="w-[calc((100%-1.5rem)/3)] md:w-[calc((100%-6.25rem)/6)] relative z-10 cursor-grab active:cursor-grabbing group/card transform-3d">
-                    
-                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-11/12 h-3 bg-black/90 blur-sm rounded-full group-hover/card:blur-md group-hover/card:bg-emerald-950/40 group-hover/card:w-5/6 transition-all duration-300 pointer-events-none z-0"></div>
-                    
+                <div data-id="{{ item.record.id }}" class="shelf-slot">
                     <button type="button" 
                             onclick="openShelfModal(this)"
                             data-cover="{{ item.record.cover_art_url|default:'' }}"
@@ -294,17 +248,12 @@
                             data-item-id="{{ item.id }}"
                             data-in-collection="{% if item.record.discogs_id|stringformat:'s' in user_collection_discogs_ids %}true{% else %}false{% endif %}"
                             data-in-wishlist="{% if item.record.discogs_id|stringformat:'s' in user_wishlist_discogs_ids %}true{% else %}false{% endif %}"
-                            class="block relative w-full aspect-square z-10 rounded-sm bg-zinc-900 border border-emerald-900/40 transition-all duration-300 transform group-hover/card:-translate-y-3 group-hover/card:shadow-[0_16px_28px_rgba(0,0,0,0.72),0_0_22px_rgba(16,185,129,0.16)] shadow-[0_10px_18px_rgba(0,0,0,0.62)]">
-                        
-                        <div class="absolute inset-0 bg-emerald-500/0 group-hover/card:bg-emerald-500/5 transition-colors duration-300 pointer-events-none z-10 rounded-sm"></div>
-                        
+                            class="sleeve" aria-label="Inspect {{ item.record.title }} by {{ item.record.artist.name }}" aria-haspopup="dialog">
                         {% if item.record.cover_art_url %}
-                            <img src="{{ item.record.cover_art_url }}" alt="{{ item.record.title }}" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full rounded-sm object-cover border border-zinc-900 group-hover/card:border-emerald-500/40 transition-colors duration-300 pointer-events-none">
+                            <img src="{{ item.record.cover_art_url }}" alt="{{ item.record.title }}" referrerpolicy="no-referrer" draggable="false">
                         {% else %}
-                            <div class="absolute inset-0 w-full h-full bg-zinc-900 rounded-sm flex items-center justify-center text-zinc-700 text-xs border border-zinc-800 group-hover/card:border-emerald-500/40 transition-colors pointer-events-none">No Art</div>
+                            <span class="paper">{{ item.record.title }}</span>
                         {% endif %}
-                        
-                        <div class="absolute inset-0 bg-linear-to-tr from-emerald-500/0 via-white/5 to-emerald-300/10 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 z-20 pointer-events-none rounded-sm"></div>
                     </button>
                 </div>
                 {% endfor %}
@@ -312,37 +261,23 @@
             </div>
             {% else %}
             <div class="py-12 text-center text-zinc-500 font-medium relative z-10 text-sm tracking-wide">
-                Your shelf is waiting for its first spin. Add records from your collection to feature them here.
+                {% if request.user == profile_user %}Choose up to six records from your collection to put on display.{% else %}No records on display yet.{% endif %}
             </div>
             {% endif %}
         </div>
 
-        <div class="h-5 md:h-6 w-full bg-linear-to-b from-emerald-500 via-emerald-700 to-emerald-950 rounded-b-2xl border-t border-emerald-300 shadow-[0_25px_50px_-12px_rgba(16,185,129,0.55)] relative z-20 overflow-hidden">
-            <div class="w-full h-px bg-emerald-200 shadow-[0_0_14px_rgba(52,211,153,1)]"></div>
-            <div class="absolute inset-x-0 top-1 h-px bg-white/30"></div>
-            <div class="absolute inset-x-0 bottom-0 h-px bg-emerald-950"></div>
-        </div>
-
-        <div class="mt-5 flex justify-center md:justify-end px-4 md:px-8">
-            <button type="button" id="share-shelf-toggle" class="inline-flex w-full sm:w-auto items-center justify-center gap-2 bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800 hover:border-emerald-500/30 px-4 py-2.5 rounded-md text-xs font-bold transition shadow-sm group/share-toggle cursor-pointer">
-                <svg class="w-3.5 h-3.5 text-zinc-500 group-hover/share-toggle:text-emerald-400 transition" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 8a3 3 0 100-6 3 3 0 000 6zM17 14a3 3 0 100-6 3 3 0 000 6zM7 22a3 3 0 100-6 3 3 0 000 6zM9.6 7.1l4.8 2.8M14.4 14.1l-4.8 2.8" />
-                </svg>
-                Share Shelf
-            </button>
-        </div>
-    </div>
-
+        <div class="lip" aria-hidden="true"></div>
+    </section>
 
     <div id="collection" class="max-w-5xl mx-auto">
         
-        <div class="flex justify-between items-end mb-8 border-b border-zinc-900 pb-px">
+        <div class="catalog-tools">
             <div class="flex gap-8">
-                <a href="?tab=collection" class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
+                <a href="?tab=collection" {% if current_tab != 'wishlist' %}aria-current="page"{% endif %} class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
                     {% if current_tab != 'wishlist' %}text-white border-emerald-500{% else %}text-zinc-600 border-transparent hover:text-zinc-400{% endif %}">
-                    {% if request.user == profile_user %}Your Collection{% else %}Collection{% endif %}
+                    Collection
                 </a>
-                <a href="?tab=wishlist" class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
+                <a href="?tab=wishlist" {% if current_tab == 'wishlist' %}aria-current="page"{% endif %} class="text-sm font-bold uppercase tracking-wider transition-colors border-b-2 pb-3 relative top-0.5
                     {% if current_tab == 'wishlist' %}text-white border-emerald-500{% else %}text-zinc-600 border-transparent hover:text-zinc-400{% endif %}">
                     Wishlist
                 </a>
@@ -350,11 +285,11 @@
             
             <div class="flex items-center gap-4 mb-2">
                 <div class="relative">
-                    <input type="text" id="collection-search" placeholder="{% if request.user == profile_user %}Search your collection...{% else %}Search collection...{% endif %}" value="{{ search_query }}" class="bg-zinc-950 border border-zinc-900 text-zinc-300 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full px-3 py-1.5 placeholder-zinc-600 transition-colors">
+                    <input type="text" id="collection-search" aria-label="Search {% if current_tab == 'wishlist' %}wishlist{% else %}collection{% endif %}" placeholder="{% if current_tab == 'wishlist' %}Search wishlist…{% else %}Search collection…{% endif %}" value="{{ search_query }}" class="bg-zinc-950 border border-zinc-900 text-zinc-300 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full px-3 py-1.5 placeholder-zinc-600 transition-colors">
                 </div>
                 <div class="flex bg-zinc-950 rounded-lg p-1 border border-zinc-900">
-                    <button onclick="setGrid()" id="btn-grid" class="px-3 py-1 rounded-md bg-zinc-900 text-white text-xs font-bold transition cursor-pointer">Grid</button>
-                    <button onclick="setList()" id="btn-list" class="px-3 py-1 rounded-md text-zinc-500 hover:text-white text-xs font-bold transition cursor-pointer">List</button>
+                    <button aria-pressed="true" onclick="ShelfMotion.layout(setGrid, this)" id="btn-grid" class="bg-zinc-900 font-bold transition">Grid</button>
+                    <button aria-pressed="false" onclick="ShelfMotion.layout(setList, this)" id="btn-list" class="font-bold transition">List</button>
                 </div>
             </div>
         </div>
@@ -364,9 +299,7 @@
         </div>
     </div>
 
-    <section id="share-shelf-stage" class="hidden fixed inset-0 z-40 bg-zinc-950 overflow-y-auto px-4 py-5 sm:px-8 sm:py-8">
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(16,185,129,0.18),transparent_32%),linear-gradient(145deg,rgba(9,9,11,1),rgba(24,24,27,0.98)_48%,rgba(2,44,34,0.72))] pointer-events-none"></div>
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_48%,rgba(0,0,0,0.58))] pointer-events-none"></div>
+    <section id="share-shelf-stage" role="dialog" aria-modal="true" aria-label="Share shelf" class="hidden fixed inset-0 z-40 bg-zinc-950 overflow-y-auto px-4 py-5 sm:px-8 sm:py-8">
 
         <div id="share-shelf-toolbar" class="fixed top-4 right-4 z-50 flex flex-wrap justify-end gap-2 max-w-[calc(100vw-2rem)]">
             <button type="button" id="share-copy-link" class="bg-zinc-900/90 backdrop-blur-md border border-zinc-800 text-zinc-200 hover:text-white hover:border-emerald-500/40 px-3 py-2 rounded-md text-xs font-bold transition cursor-pointer">Copy Link</button>
@@ -379,8 +312,6 @@
 
         <div id="share-shelf-viewport" class="relative z-10 min-h-full flex items-center justify-center py-16 sm:py-20">
             <article id="share-shelf-card" tabindex="-1" data-username="{{ profile_user.username }}" data-tagline="{{ profile_user.tagline|default:'' }}" data-total-records="{{ total_records }}" class="relative w-full max-w-230 overflow-hidden rounded-3xl border border-emerald-500/20 bg-zinc-950 shadow-[0_30px_90px_rgba(0,0,0,0.65),0_0_90px_rgba(16,185,129,0.12)]">
-                <div class="absolute inset-0 bg-[radial-gradient(circle_at_22%_12%,rgba(16,185,129,0.22),transparent_28%),radial-gradient(circle_at_76%_82%,rgba(16,185,129,0.12),transparent_30%)] pointer-events-none"></div>
-                <div class="absolute inset-0 bg-[linear-gradient(160deg,rgba(255,255,255,0.08),transparent_32%,rgba(0,0,0,0.34))] pointer-events-none"></div>
 
                 <div data-share-content class="relative p-7 sm:p-10 md:p-12">
                     <div data-share-header class="flex items-start justify-between gap-6 border-b border-white/10 pb-7">
@@ -440,7 +371,6 @@
                                         {% else %}
                                             <div class="absolute inset-0 flex items-center justify-center bg-zinc-900 text-zinc-700 text-xs font-bold">No Art</div>
                                         {% endif %}
-                                        <div class="absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-white/8"></div>
                                     </div>
                                     <div class="mt-3 min-w-0">
                                         <p data-share-record-title class="text-sm sm:text-base font-black text-white truncate">{{ item.record.title }}</p>
@@ -467,39 +397,20 @@
 </div>
 
 <script>
-    function setGrid() {
-        const container = document.getElementById('collection-view');
-        const btnGrid = document.getElementById('btn-grid');
-        const btnList = document.getElementById('btn-list');
-        const cards = document.querySelectorAll('.record-card');
-        const images = document.querySelectorAll('.card-img');
-        const textContainers = document.querySelectorAll('.card-text');
-        
-        btnGrid.className = "px-3 py-1 rounded-md bg-zinc-900 text-white text-xs font-bold transition cursor-pointer";
-        btnList.className = "px-3 py-1 rounded-md text-zinc-500 hover:text-white text-xs font-bold transition cursor-pointer";
-
-        container.className = "grid grid-cols-2 md:grid-cols-4 gap-6";
-        cards.forEach(card => card.className = "record-card bg-zinc-950/40 border border-zinc-900/60 rounded-xl p-4 transition-all duration-300 hover:bg-zinc-900/40 hover:border-emerald-500/20 flex flex-col group");
-        images.forEach(img => img.className = "w-full aspect-square object-cover shadow-md card-img group-hover:scale-102 transition duration-300 mb-4 block rounded-lg");
-        textContainers.forEach(container => container.className = "card-text flex flex-col flex-grow");
+    function setCatalogLayout(list) {
+        const gridButton = document.getElementById('btn-grid');
+        const listButton = document.getElementById('btn-list');
+        gridButton.classList.toggle('bg-zinc-900', !list);
+        listButton.classList.toggle('bg-zinc-900', list);
+        collectionView.className = list ? 'flex flex-col gap-4' : 'grid grid-cols-2 md:grid-cols-4 gap-6';
+        for (const card of collectionView.querySelectorAll('.record-card')) {
+            card.classList.toggle('flex-col', !list);
+            card.classList.toggle('flex-row', list);
+        }
     }
 
-    function setList() {
-        const container = document.getElementById('collection-view');
-        const btnGrid = document.getElementById('btn-grid');
-        const btnList = document.getElementById('btn-list');
-        const cards = document.querySelectorAll('.record-card');
-        const images = document.querySelectorAll('.card-img');
-        const textContainers = document.querySelectorAll('.card-text');
-        
-        btnList.className = "px-3 py-1 rounded-md bg-zinc-900 text-white text-xs font-bold transition cursor-pointer";
-        btnGrid.className = "px-3 py-1 rounded-md text-zinc-500 hover:text-white text-xs font-bold transition cursor-pointer";
-
-        container.className = "flex flex-col gap-4";
-        cards.forEach(card => card.className = "record-card bg-zinc-950/40 border border-zinc-900/60 rounded-xl p-4 transition-all duration-300 hover:bg-zinc-900/40 hover:border-emerald-500/20 flex flex-row items-center gap-6 group");
-        images.forEach(img => img.className = "w-20 h-20 object-cover shadow-md card-img group-hover:scale-102 transition duration-300 mb-0 flex-shrink-0 rounded-lg");
-        textContainers.forEach(container => container.className = "card-text flex flex-col flex-grow justify-center");
-    }
+    function setGrid() { setCatalogLayout(false); }
+    function setList() { setCatalogLayout(true); }
 </script>
 
 <script>
@@ -551,10 +462,27 @@
             window.scrollTo(0, lockedScrollY);
         }
 
+        // Keep the print layout intact and fit the whole preview on small screens.
+        function fitShareCard() {
+            if (shareStage.classList.contains('hidden')) return;
+            const frame = shareCard.parentElement;
+            const padding = parseFloat(getComputedStyle(frame).paddingLeft);
+            const available = frame.clientWidth - 2 * padding;
+            shareCard.style.zoom = window.innerWidth < 768 ? Math.min(1, available / 920) : '';
+        }
+        window.addEventListener('resize', fitShareCard);
+
         function enterShareMode() {
             document.body.classList.add('share-shelf-active');
             shareStage.classList.remove('hidden');
             lockScroll();
+            fitShareCard();
+            for (const child of shareStage.parentElement.children) {
+                if (child !== shareStage && !child.inert) {
+                    child.inert = true;
+                    child.dataset.shareDisabled = '';
+                }
+            }
             requestAnimationFrame(() => {
                 shareStage.scrollTop = 0;
                 shareCard.focus({ preventScroll: true });
@@ -564,6 +492,10 @@
         function exitShareMode() {
             shareStage.classList.add('hidden');
             document.body.classList.remove('share-shelf-active');
+            shareStage.parentElement.querySelectorAll('[data-share-disabled]').forEach(child => {
+                child.inert = false;
+                delete child.dataset.shareDisabled;
+            });
             unlockScroll();
             shareToggle.focus({ preventScroll: true });
         }
@@ -635,8 +567,8 @@
         function drawImageCover(context, image, x, y, width, height, radius = 0) {
             if (!image) {
                 fillRoundedRect(context, x, y, width, height, radius, '#18181b');
-                context.fillStyle = '#52525b';
-                context.font = '700 18px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                context.fillStyle = '#bdb9ac';
+                context.font = '700 18px Kreon';
                 context.textAlign = 'center';
                 context.fillText('No Art', x + width / 2, y + height / 2 + 6);
                 return;
@@ -729,32 +661,6 @@
             });
         }
 
-        function drawVignette(context, width, height) {
-            const gradient = context.createRadialGradient(width / 2, height / 2, width * 0.18, width / 2, height / 2, width * 0.72);
-            gradient.addColorStop(0, 'rgba(0,0,0,0)');
-            gradient.addColorStop(0.72, 'rgba(0,0,0,0.18)');
-            gradient.addColorStop(1, 'rgba(0,0,0,0.58)');
-            context.fillStyle = gradient;
-            context.fillRect(0, 0, width, height);
-        }
-
-        function drawShareBackground(context, width, height) {
-            const base = context.createLinearGradient(0, 0, width, height);
-            base.addColorStop(0, '#09090b');
-            base.addColorStop(0.48, '#18181b');
-            base.addColorStop(1, '#022c22');
-            context.fillStyle = base;
-            context.fillRect(0, 0, width, height);
-
-            const topGlow = context.createRadialGradient(width * 0.5, height * 0.18, 0, width * 0.5, height * 0.18, width * 0.45);
-            topGlow.addColorStop(0, 'rgba(16,185,129,0.22)');
-            topGlow.addColorStop(1, 'rgba(16,185,129,0)');
-            context.fillStyle = topGlow;
-            context.fillRect(0, 0, width, height);
-
-            drawVignette(context, width, height);
-        }
-
         async function waitForShareImages() {
             const images = Array.from(shareCard.querySelectorAll('img'));
             await Promise.all(images.map(async (image) => {
@@ -781,13 +687,14 @@
                 return null;
             }
             const rect = element.getBoundingClientRect();
+            const units = shareCard.offsetWidth / rootRect.width;
             return {
-                left: rect.left - rootRect.left,
-                top: rect.top - rootRect.top,
-                width: rect.width,
-                height: rect.height,
-                right: rect.right - rootRect.left,
-                bottom: rect.bottom - rootRect.top,
+                left: (rect.left - rootRect.left) * units,
+                top: (rect.top - rootRect.top) * units,
+                width: rect.width * units,
+                height: rect.height * units,
+                right: (rect.right - rootRect.left) * units,
+                bottom: (rect.bottom - rootRect.top) * units,
             };
         }
 
@@ -856,7 +763,7 @@
 
             context.save();
             context.font = options.font || computedStyle.font;
-            context.fillStyle = options.color || '#ffffff';
+            context.fillStyle = options.color || '#f3ead6';
             context.textAlign = align === 'right' ? 'right' : align === 'center' ? 'center' : 'left';
             context.textBaseline = 'top';
 
@@ -878,32 +785,11 @@
 
         function drawCardBase(context, width, height) {
             context.save();
-            roundedRectPath(context, 0, 0, width, height, 24);
-            context.clip();
-            context.fillStyle = '#09090b';
+            context.fillStyle = '#151512';
             context.fillRect(0, 0, width, height);
-
-            let glow = context.createRadialGradient(width * 0.22, height * 0.12, 0, width * 0.22, height * 0.12, width * 0.48);
-            glow.addColorStop(0, 'rgba(16,185,129,0.22)');
-            glow.addColorStop(1, 'rgba(16,185,129,0)');
-            context.fillStyle = glow;
-            context.fillRect(0, 0, width, height);
-
-            glow = context.createRadialGradient(width * 0.76, height * 0.82, 0, width * 0.76, height * 0.82, width * 0.42);
-            glow.addColorStop(0, 'rgba(16,185,129,0.12)');
-            glow.addColorStop(1, 'rgba(16,185,129,0)');
-            context.fillStyle = glow;
-            context.fillRect(0, 0, width, height);
-
-            const sheen = context.createLinearGradient(0, 0, width, height);
-            sheen.addColorStop(0, 'rgba(255,255,255,0.08)');
-            sheen.addColorStop(0.32, 'rgba(255,255,255,0)');
-            sheen.addColorStop(1, 'rgba(0,0,0,0.34)');
-            context.fillStyle = sheen;
-            context.fillRect(0, 0, width, height);
+            context.fillStyle = '#4ce49a';
+            context.fillRect(0, 0, width, 5);
             context.restore();
-
-            strokeRoundedRect(context, 0.5, 0.5, width - 1, height - 1, 24, 'rgba(16,185,129,0.28)', 1);
         }
 
         async function renderDomMatchedCanvasBlob() {
@@ -914,8 +800,8 @@
             await waitForShareImages();
 
             const cardRect = shareCard.getBoundingClientRect();
-            const width = Math.ceil(cardRect.width);
-            const height = Math.ceil(cardRect.height);
+            const width = shareCard.offsetWidth;
+            const height = shareCard.offsetHeight;
             const scale = Math.min(2, window.devicePixelRatio || 1);
             const canvas = document.createElement('canvas');
             canvas.width = width * scale;
@@ -945,8 +831,8 @@
                 context.arc(profileRect.left + profileRect.width / 2, profileRect.top + profileRect.height / 2, profileRect.width / 2, 0, Math.PI * 2);
                 context.stroke();
                 if (!profileImage) {
-                    context.font = elementFont(profileFallback, '900 28px ui-sans-serif, system-ui, sans-serif');
-                    context.fillStyle = '#34d399';
+                    context.font = elementFont(profileFallback, '700 28px Kreon');
+                    context.fillStyle = '#4ce49a';
                     context.textAlign = 'center';
                     context.textBaseline = 'middle';
                     context.fillText((shareCard.dataset.username || '').slice(0, 1).toUpperCase(), profileRect.left + profileRect.width / 2, profileRect.top + profileRect.height / 2);
@@ -962,11 +848,11 @@
                 ? Math.max(usernameRect.width, (statValueRect ? statValueRect.left : headerRect.right) - usernameRect.left - 28)
                 : undefined;
 
-            drawElementText(context, shareCard.querySelector('[data-share-kicker]'), cardRect, { color: '#34d399' });
-            drawElementText(context, usernameElement, cardRect, { color: '#ffffff', maxWidth: usernameMaxWidth });
-            drawElementText(context, shareCard.querySelector('[data-share-tagline]'), cardRect, { color: '#d4d4d8', wrap: true, maxLines: 2 });
-            drawElementText(context, shareCard.querySelector('[data-share-stat-value]'), cardRect, { color: '#ffffff', align: 'right' });
-            drawElementText(context, shareCard.querySelector('[data-share-stat-label]'), cardRect, { color: '#71717a', align: 'right' });
+            drawElementText(context, shareCard.querySelector('[data-share-kicker]'), cardRect, { color: '#4ce49a' });
+            drawElementText(context, usernameElement, cardRect, { color: '#f3ead6', maxWidth: usernameMaxWidth });
+            drawElementText(context, shareCard.querySelector('[data-share-tagline]'), cardRect, { color: '#d4d4d8', wrap: true, maxLines: 2, maxWidth: usernameMaxWidth });
+            drawElementText(context, shareCard.querySelector('[data-share-stat-value]'), cardRect, { color: '#f3ead6', align: 'right' });
+            drawElementText(context, shareCard.querySelector('[data-share-stat-label]'), cardRect, { color: '#bdb9ac', align: 'right' });
 
             if (headerRect) {
                 context.strokeStyle = 'rgba(255,255,255,0.10)';
@@ -987,7 +873,7 @@
                 const dotRect = relativeRect(currentSpin.querySelector('[data-share-current-dot]'), cardRect);
                 if (dotRect) {
                     context.beginPath();
-                    context.fillStyle = '#10b981';
+                    context.fillStyle = '#4ce49a';
                     context.arc(dotRect.left + dotRect.width / 2, dotRect.top + dotRect.height / 2, dotRect.width / 2, 0, Math.PI * 2);
                     context.fill();
                 }
@@ -1003,12 +889,12 @@
                 const currentTitleRect = relativeRect(currentTitle, cardRect);
                 const currentTitleMaxWidth = currentTitleRect ? spinRect.right - currentTitleRect.left - 16 : undefined;
                 drawElementText(context, currentSpin.querySelector('[data-share-current-kicker]'), cardRect, { color: '#6ee7b7' });
-                drawElementText(context, currentTitle, cardRect, { color: '#ffffff', maxWidth: currentTitleMaxWidth });
+                drawElementText(context, currentTitle, cardRect, { color: '#f3ead6', maxWidth: currentTitleMaxWidth });
                 drawElementText(context, currentSpin.querySelector('[data-share-current-artist]'), cardRect, { color: '#a1a1aa', maxWidth: currentTitleMaxWidth });
             }
 
-            drawElementText(context, shareCard.querySelector('[data-share-top-label]'), cardRect, { color: '#71717a' });
-            drawElementText(context, shareCard.querySelector('[data-share-top-brand]'), cardRect, { color: '#52525b', align: 'right' });
+            drawElementText(context, shareCard.querySelector('[data-share-top-label]'), cardRect, { color: '#bdb9ac' });
+            drawElementText(context, shareCard.querySelector('[data-share-top-brand]'), cardRect, { color: '#bdb9ac', align: 'right' });
 
             for (const record of Array.from(shareCard.querySelectorAll('.share-record-card')).slice(0, 6)) {
                 const art = record.querySelector('[data-share-record-art]');
@@ -1024,17 +910,10 @@
                 context.restore();
 
                 await drawDomImage(context, artImage, artRect, artRadius);
-                const fade = context.createLinearGradient(0, artRect.top, 0, artRect.bottom);
-                fade.addColorStop(0, 'rgba(255,255,255,0.08)');
-                fade.addColorStop(0.46, 'rgba(255,255,255,0)');
-                fade.addColorStop(1, 'rgba(0,0,0,0.55)');
-                context.fillStyle = fade;
-                roundedRectPath(context, artRect.left, artRect.top, artRect.width, artRect.height, artRadius);
-                context.fill();
                 strokeRoundedRect(context, artRect.left, artRect.top, artRect.width, artRect.height, artRadius, 'rgba(39,39,42,0.84)', 1);
 
-                drawElementText(context, record.querySelector('[data-share-record-title]'), cardRect, { color: '#ffffff' });
-                drawElementText(context, record.querySelector('[data-share-record-artist]'), cardRect, { color: '#71717a' });
+                drawElementText(context, record.querySelector('[data-share-record-title]'), cardRect, { color: '#f3ead6' });
+                drawElementText(context, record.querySelector('[data-share-record-artist]'), cardRect, { color: '#bdb9ac' });
             }
 
             if (footerRect) {
@@ -1045,8 +924,8 @@
                 context.lineTo(footerRect.right, footerRect.top);
                 context.stroke();
             }
-            drawElementText(context, shareCard.querySelector('[data-share-footer-logo]'), cardRect, { color: '#71717a' });
-            drawElementText(context, shareCard.querySelector('[data-share-footer-url]'), cardRect, { color: '#71717a', align: 'right' });
+            drawElementText(context, shareCard.querySelector('[data-share-footer-logo]'), cardRect, { color: '#bdb9ac' });
+            drawElementText(context, shareCard.querySelector('[data-share-footer-url]'), cardRect, { color: '#bdb9ac', align: 'right' });
 
             return await canvasBlob(canvas);
         }
@@ -1097,7 +976,7 @@
             document.body.appendChild(link);
             link.click();
             link.remove();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
             showShareStatus('PNG exported.');
         }
 
@@ -1164,52 +1043,23 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 <script>
-    (function() {
-        const updateCurrentSpinMarquees = () => {
-            document.querySelectorAll('.current-spin-marquee').forEach((marquee) => {
-                const text = marquee.querySelector('.current-spin-marquee__text');
-                if (!text) return;
-
-                marquee.removeAttribute('data-scrollable');
-                marquee.style.removeProperty('--scroll-distance');
-                marquee.style.removeProperty('--scroll-duration');
-
-                const overflow = Math.ceil(text.scrollWidth - marquee.clientWidth);
-                if (overflow > 4) {
-                    marquee.dataset.scrollable = 'true';
-                    marquee.style.setProperty('--scroll-distance', `${overflow}px`);
-                    marquee.style.setProperty('--scroll-duration', `${Math.min(14, Math.max(7, overflow / 18 + 6))}s`);
-                }
-            });
-        };
-
-        let marqueeResizeTimer;
-        window.addEventListener('resize', () => {
-            clearTimeout(marqueeResizeTimer);
-            marqueeResizeTimer = setTimeout(updateCurrentSpinMarquees, 120);
-        });
-
-        document.addEventListener('DOMContentLoaded', updateCurrentSpinMarquees);
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(updateCurrentSpinMarquees);
-        }
-    })();
-</script>
-<script>
     document.addEventListener('DOMContentLoaded', function() {
         const shelf = document.getElementById('shelf-container');
-        if (shelf && shelf.dataset.isOwner === 'true') {
+        if (shelf && window.Sortable && shelf.dataset.isOwner === 'true') {
             const csrfTokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
             const csrfToken = csrfTokenInput ? csrfTokenInput.value : '';
             const updateUrl = shelf.dataset.updateUrl;
 
-            Sortable.create(shelf, {
-                animation: 250, 
+            const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+            const sorter = Sortable.create(shelf, {
+                animation: motionPreference.matches ? 0 : 180,
+                onStart() { shelf.classList.add('sorting'); },
                 ghostClass: 'opacity-0', // Custom transparent ghost class for cleaner dragging
-                dragClass: 'scale-105', 
-                fallbackOnBody: true, // Crucial: prevents clipping under the gradient masks
+                dragClass: 'scale-105',
+                fallbackOnBody: true,
                 forceFallback: true,
                 onEnd: function (evt) {
+                    shelf.classList.remove('sorting');
                     const newOrder = Array.from(shelf.children).map(row => parseInt(row.dataset.id));
                     fetch(updateUrl, {
                         method: 'POST',
@@ -1228,10 +1078,11 @@
                     .catch(error => console.error('Sequence logging connection drop:', error));
                 }
             });
+            motionPreference.addEventListener('change', e => sorter.option('animation', e.matches ? 0 : 180));
         }
     });
 
-    let searchTimeout;
+    let searchTimeout, pendingSearch;
     const searchInput = document.getElementById('collection-search');
     const collectionView = document.getElementById('collection-view');
     const currentTab = new URLSearchParams(window.location.search).get('tab') || 'collection';
@@ -1239,6 +1090,7 @@
     if (searchInput) {
         searchInput.addEventListener('input', function(e) {
             clearTimeout(searchTimeout);
+            pendingSearch?.abort();
             searchTimeout = setTimeout(() => {
                 fetchCollection(e.target.value, 1);
             }, 300);
@@ -1246,22 +1098,36 @@
     }
 
     function loadPage(page) {
+        clearTimeout(searchTimeout);
         const query = searchInput ? searchInput.value : '';
         fetchCollection(query, page);
     }
 
-    function fetchCollection(query, page) {
+    window.addEventListener('popstate', () => {
+        const params = new URLSearchParams(window.location.search);
+        clearTimeout(searchTimeout);
+        searchInput.value = params.get('q') || '';
+        fetchCollection(searchInput.value, params.get('page') || 1, false);
+    });
+
+    function fetchCollection(query, page, pushHistory = true) {
+        pendingSearch?.abort();
+        pendingSearch = new AbortController();
         const url = new URL(window.location.href);
         url.searchParams.set('q', query);
         url.searchParams.set('page', page);
         url.searchParams.set('tab', currentTab);
 
         fetch(url, {
+            signal: pendingSearch.signal,
             headers: {
                 'X-Requested-With': 'XMLHttpRequest'
             }
         })
-        .then(response => response.text())
+        .then(response => {
+            if (!response.ok) throw new Error('Collection request failed: ' + response.status);
+            return response.text();
+        })
         .then(html => {
             collectionView.innerHTML = html;
             
@@ -1270,17 +1136,16 @@
                 setList();
             }
             
-            window.history.pushState({}, '', url);
+            if (pushHistory) window.history.pushState({}, '', url);
+            ShelfMotion.results(collectionView);
         })
-        .catch(error => console.error('Error fetching collection:', error));
+        .catch(error => {
+            if (error.name !== 'AbortError') console.error('Error fetching collection:', error);
+        });
     }
 
     // Modal Logic
     function openShelfModal(button) {
-        const modal = document.getElementById('shelf-modal');
-        const backdrop = document.getElementById('shelf-modal-backdrop');
-        const content = document.getElementById('shelf-modal-content');
-
         // Populate Data
         const title = button.getAttribute('data-title');
         const artist = button.getAttribute('data-artist');
@@ -1296,14 +1161,15 @@
         titleElement.href = `/collection/album/${discogsId}/`;
         
         const artistElement = document.getElementById('modal-artist');
-        if (artistId) {
-            artistElement.innerHTML = `<a href="/collection/artist/${artistId}/" class="hover:text-emerald-400 transition pointer-events-auto">${artist}</a>`;
-        } else if (localArtistId) {
-            artistElement.innerHTML = `<a href="/collection/artist/sync/${localArtistId}/" class="hover:text-emerald-400 transition pointer-events-auto" title="Sync this artist from Discogs">${artist}</a>`;
-        } else {
-            artistElement.textContent = artist;
+        artistElement.textContent = artist;
+        if (artistId || localArtistId) {
+            const link = document.createElement('a');
+            link.href = artistId ? `/collection/artist/${artistId}/` : `/collection/artist/sync/${localArtistId}/`;
+            if (!artistId) link.title = 'Sync this artist from Discogs';
+            link.textContent = artist;
+            artistElement.replaceChildren(link);
         }
-        
+
         const variantElement = document.getElementById('modal-variant');
         if (variant) {
             variantElement.textContent = variant;
@@ -1316,6 +1182,7 @@
         const noCover = document.getElementById('modal-no-cover');
         if (cover) {
             coverImg.src = cover;
+            coverImg.alt = title;
             coverImg.classList.remove('hidden');
             noCover.classList.add('hidden');
         } else {
@@ -1369,52 +1236,29 @@
             }
         }
 
-        // Show Modal
-        modal.classList.remove('pointer-events-none');
-        setTimeout(() => {
-            backdrop.classList.remove('opacity-0');
-            content.classList.remove('opacity-0', 'translate-y-4', 'scale-95');
-            // document.body.style.overflow = 'hidden'; // Optional Lock Scroll
-        }, 10);
+        ShelfMotion.inspect(button);
     }
 
     function closeShelfModal() {
-        const modal = document.getElementById('shelf-modal');
-        const backdrop = document.getElementById('shelf-modal-backdrop');
-        const content = document.getElementById('shelf-modal-content');
-
-        backdrop.classList.add('opacity-0');
-        content.classList.add('opacity-0', 'translate-y-4', 'scale-95');
-        
-        setTimeout(() => {
-            modal.classList.add('pointer-events-none');
-            // document.body.style.overflow = '';
-        }, 300);
+        ShelfMotion.dismiss();
     }
 </script>
 
-<!-- Shelf Interaction Modal -->
-<div id="shelf-modal" class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-    
-    <!-- Blur Backdrop -->
-    <div id="shelf-modal-backdrop" onclick="closeShelfModal()" class="absolute inset-0 bg-black/60 backdrop-blur-lg opacity-0 transition-opacity duration-300"></div>
-    
-    <!-- Modal Dialog -->
-    <div id="shelf-modal-content" class="relative w-full max-w-sm mx-4 bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden opacity-0 translate-y-4 scale-95 transition-all duration-300 transform">
-        
-        <button onclick="closeShelfModal()" class="absolute top-4 right-4 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-zinc-800 transition backdrop-blur-md">
+<dialog id="shelf-modal" aria-labelledby="modal-title">
+    <div id="shelf-modal-backdrop" onclick="closeShelfModal()"></div>
+    <div id="shelf-modal-content">
+        <button aria-label="Close record" autofocus type="button" onclick="closeShelfModal()" class="absolute top-4 right-4 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-zinc-800 transition backdrop-blur-md">
             ✕
         </button>
 
-        <!-- Cover Art -->
-        <div class="relative w-full aspect-square bg-zinc-900">
-            <img id="modal-cover" src="" referrerpolicy="no-referrer" class="w-full h-full object-cover hidden">
-            <div id="modal-no-cover" class="w-full h-full flex items-center justify-center text-zinc-600 text-sm">No Art Available</div>
-            <div class="absolute inset-0 bg-linear-to-t from-zinc-950 via-transparent to-transparent pointer-events-none"></div>
+        <div class="close-look">
+            <div class="vinyl" aria-hidden="true"></div>
+            <div class="picked">
+                <img id="modal-cover" alt="" referrerpolicy="no-referrer" class="hidden">
+                <div id="modal-no-cover" class="paper">No cover available</div>
+            </div>
         </div>
-
-        <!-- Info & Actions -->
-        <div class="p-6 relative -mt-6">
+        <div class="liner">
             <a id="modal-title" href="#" class="block text-2xl font-black text-white hover:text-emerald-400 leading-tight mb-1 truncate transition"></a>
             <p id="modal-artist" class="text-zinc-400 font-medium mb-1 truncate"></p>
             <p id="modal-variant" class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6 truncate hidden"></p>
@@ -1423,7 +1267,7 @@
             <div id="modal-owner-actions" class="hidden flex flex-col gap-3">
                 <form id="modal-remove-shelf-form" method="POST" action="" class="m-0">
                     {% csrf_token %}
-                    <button type="submit" class="w-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-sm font-bold py-3 rounded-md transition-colors cursor-pointer">
+                    <button type="submit" class="shelf-action w-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-sm font-bold py-3 rounded-md transition-colors cursor-pointer">
                         Remove from Shelf
                     </button>
                 </form>
@@ -1463,5 +1307,5 @@
 
         </div>
     </div>
-</div>
+</dialog>
 {% endblock %}

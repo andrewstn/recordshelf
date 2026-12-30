@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto py-4 md:py-8">
+<div class="release max-w-6xl mx-auto py-4 md:py-8">
     
     <a href="javascript:history.back()" class="text-sm font-medium text-zinc-500 hover:text-white transition-colors flex items-center gap-2 mb-8 w-max">
         &larr; Back to results
@@ -12,8 +12,7 @@
         <div class="lg:col-span-4">
             <div class="sticky top-24">
                 
-                <div class="mb-6 relative group">
-                    <div class="absolute -inset-1 bg-linear-to-b from-white/5 to-transparent rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
+                <div class="release-art mb-6 relative group">
                     {% if album.images.0.resource_url %}
                         <img src="{{ album.images.0.resource_url }}" alt="{{ album.title }}" referrerpolicy="no-referrer" class="relative w-full aspect-square object-cover rounded-xl shadow-2xl shadow-black/50 ring-1 ring-white/10">
                     {% else %}
@@ -162,7 +161,7 @@
                 {% if album.tracklist %}
                     <div class="flex flex-col">
                         {% for track in album.tracklist %}
-                            <div class="flex items-center justify-between py-3 px-2 rounded-md hover:bg-zinc-900/50 transition-colors group">
+                            <div class="track flex items-center justify-between py-3 px-2 rounded-md hover:bg-zinc-900/50 transition-colors group">
                                 <div class="flex items-center gap-4">
                                     <span class="text-zinc-600 font-medium w-6 text-right text-sm">{{ track.position }}</span>
                                     <span class="text-zinc-300 font-medium group-hover:text-white transition-colors">{{ track.title }}</span>

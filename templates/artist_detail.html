@@ -3,7 +3,7 @@
 {% block title %}{{ artist.name }} - recordshelf{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto py-4 md:py-8">
+<div class="artist max-w-6xl mx-auto py-4 md:py-8">
 
     <a href="javascript:history.back()" class="text-sm font-medium text-zinc-500 hover:text-white transition-colors flex items-center gap-2 mb-8 w-max">
         &larr; Back to results
@@ -14,7 +14,6 @@
         <div class="lg:col-span-4">
             <div class="sticky top-24">
                 <div class="mb-6 relative group">
-                    <div class="absolute -inset-1 bg-white/5 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
                     {% if artist.image_url %}
                         <img src="{{ artist.image_url }}" alt="{{ artist.name }}" referrerpolicy="no-referrer" class="relative w-full aspect-square object-cover rounded-xl shadow-2xl shadow-black/50 ring-1 ring-white/10">
                     {% else %}
@@ -30,7 +29,7 @@
         <div class="lg:col-span-8 flex flex-col">
 
             <div class="mb-10">
-                <p class="text-xs font-black uppercase tracking-[0.25em] text-zinc-500 mb-3">Artist</p>
+                <p class="divider mb-4">Artist</p>
                 <h1 class="text-4xl md:text-6xl md:leading-tight font-black text-white mb-5 tracking-tight">{{ artist.name }}</h1>
 
                 <p class="text-sm font-medium text-zinc-400">{{ collector_count }} record{{ collector_count|pluralize }} collected here</p>
@@ -44,7 +43,7 @@
                 {% if releases %}
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                         {% for item in releases %}
-                            <div class="bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 flex flex-col hover:bg-zinc-800 transition">
+                            <div class="catalog-entry flex flex-col">
                                 <a href="{% url 'album_detail' item.id %}" class="block mb-4">
                                     {% if item.cover_image and "spacer.gif" not in item.cover_image %}
                                         <img src="{{ item.cover_image }}" alt="{{ item.title }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover rounded-md shadow-lg hover:opacity-80 transition">
