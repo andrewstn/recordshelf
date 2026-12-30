@@ -169,6 +169,23 @@ class CatalogTests(TestCase):
         self.host.refresh_from_db()
         self.assertEqual(self.host.shelf_order, order)
 
+    def test_catalog_fragments_and_full_pages_vary_separately(self):
+        self.client.force_login(self.host)
+        for tab in ("collection", "wishlist"):
+            params = {"tab": tab, "view": "list"}
+            full = self.client.get(self.profile, params)
+            partial = self.client.get(self.profile, params, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+            for response in (full, partial):
+                self.assertIn("X-Requested-With", response["Vary"])
+                if tab == "collection":
+                    self.assertContains(response, 'class="record-card flex flex-row"')
+                else:
+                    self.assertContains(response, "Your wishlist is empty.")
+            self.assertContains(full, f'data-catalog-tab="{tab}"')
+            self.assertContains(full, 'name="view" value="list"')
+            self.assertNotContains(partial, 'id="profile-page"')
+            self.assertNotContains(partial, 'data-catalog-tab')
+
     def test_directory_and_filter_messages(self):
         get_user_model().objects.create_user(username="@andrew")
         for q in ("andrew", " @andrew "):

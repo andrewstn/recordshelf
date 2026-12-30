@@ -172,7 +172,8 @@
 .moves:not([hidden]) {display:flex;justify-content:center}
 .moves button {flex:1;min-height:44px;font-size:21px;color:var(--mint)}
 .moves [aria-disabled=true] {color:var(--line)}
-#order-status:not(:empty),#catalog-status:not(:empty) {padding-block:8px}
+/* Keep feedback in the existing gaps above the tabs and the first row. */
+#order-status {min-height:clamp(24px,3.1vw,50px);font-size:16px;line-height:24px}
 #share-shelf-toggle:disabled {opacity:.65}
 .shelf-tools>div:last-child {padding-bottom:10px;justify-content:end;flex-wrap:wrap}
 .shelf-tools form button,.identity a.group\/settings {font-size:16px}
@@ -196,8 +197,9 @@ body.share-shelf-active .responses {visibility:hidden}
 .lip::before,.lip::after {content:'';position:absolute;left:9px;top:50%;translate:0 -50%;border-radius:50%;width:9px;height:9px;
     background:linear-gradient(135deg,#928d80,#4d493e 41%,#12120f 42% 57%,#716e62 58%,#393731);box-shadow:0 0 1px 1px #181815}
 .lip::after {left:auto;right:9px}
-#collection {max-width:none;margin-top:clamp(24px,3.1vw,50px)}
-.catalog-tools {align-items:end;margin-bottom:23px}
+#collection {max-width:none}
+.catalog-tools {align-items:end}
+#catalog-status {min-height:23px;font-size:16px;line-height:23px}
 .catalog-tools>div:first-child {gap:4px;margin-left:8px}
 .catalog-tools a {padding:.3em .7em .4em;min-height:44px;line-height:1.1;letter-spacing:0}
 .catalog-tools a:not([aria-current]) {color:var(--paper);background:#3c3d35}

@@ -5,10 +5,10 @@
         {% include 'partials/record_card.html' with record=entry.record item=entry %}
     {% endif %}
 {% empty %}
-    <div class="col-span-full py-12 text-center">
+    <div data-catalog-empty class="col-span-full py-12 text-center">
         {% if search_query %}
             <p>No matches in {% if request.user == profile_user %}your{% else %}@{{ profile_user.username }}’s{% endif %} {{ current_tab }}</p>
-            <a class="catalog-link" data-page href="{% querystring q=None page=None %}#collection">Clear search</a>
+            <a class="catalog-link" data-page data-clear-search href="{% querystring q=None page=None %}#collection">Clear search</a>
         {% elif request.user == profile_user %}
             <p>Your {{ current_tab }} is empty.</p>
             <a class="catalog-link" href="{% url 'search' %}">Find a record</a>

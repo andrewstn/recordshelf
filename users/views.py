@@ -11,6 +11,7 @@ from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView
+from django.views.decorators.vary import vary_on_headers
 from django.contrib.auth.views import LoginView, PasswordResetView
 from .forms import CustomUserCreationForm, DeleteAccountForm, ResendVerificationForm, SupportContactForm, User, VerifiedAuthenticationForm
 from django.contrib.auth import get_user_model
@@ -627,6 +628,7 @@ def profile_share_image(request, username):
     draw.text((left, footer_y + 40), "RECORDSHELF", font=load_share_font(20), fill=quiet)
     return png_response(image)
 
+@vary_on_headers("X-Requested-With")
 def user_profile(request, username):
     profile_user = get_object_or_404(User, username=username)
     
@@ -698,6 +700,7 @@ def user_profile(request, username):
         'wishlist_items': wishlist_items,
         'total_records': total_records,
         'current_tab': current_tab,
+        'list_view': request.GET.get('view') == 'list',
         'search_query': search_query,
         'page_obj': page_obj,
         'user_collection_discogs_ids': user_collection_discogs_ids,

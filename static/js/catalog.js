@@ -4,6 +4,7 @@
     const catalog = root.querySelector('#collection');
     const results = root.querySelector('#collection-view');
     const search = root.querySelector('#collection-search');
+    const tabs = catalog.querySelectorAll('[data-catalog-tab]');
     const status = root.querySelector('#catalog-status');
     const dialog = root.querySelector('#shelf-modal');
     const field = selector => dialog.querySelector(selector);
@@ -12,6 +13,7 @@
     const share = root.querySelector('#share-shelf-toggle');
     let origin, loading, debounce, dragging = false, saving = false;
     const current = () => location.pathname + location.search;
+    let displayed = current();
     function detailOrigin() {
         const url = new URL(location.href);
         url.searchParams.delete('from');
@@ -23,7 +25,7 @@
         const rail = cover.matches('.sleeve');
         const cards = [...root.querySelectorAll(rail ? '.sleeve' : '.card-cover')];
         const data = {rail, id: cover.closest('[data-record]').dataset.record,
-            index: cards.indexOf(cover), y: scrollY, path: location.pathname};
+            index: cards.indexOf(cover), y: scrollY, path: location.pathname, tab: search.form.elements.tab.value};
         try { sessionStorage.setItem('catalog-return', JSON.stringify(data)); } catch {}
     }
     function restore() {
@@ -32,13 +34,25 @@
             data = JSON.parse(sessionStorage.getItem('catalog-return'));
             sessionStorage.removeItem('catalog-return');
         } catch { return; }
-        if (data?.path !== location.pathname) return;
+        if (data?.path !== location.pathname || data.tab !== search.form.elements.tab.value) return;
         const cards = [...root.querySelectorAll(data.rail ? '.sleeve' : '.card-cover')];
         const target = cards.find(c => c.closest('[data-record]').dataset.record === data.id)
             || cards[Math.min(data.index, cards.length - 1)] || catalog;
         scrollTo(0, data.y);
         target.focus({preventScroll:true});
-        target.scrollIntoView({block:'nearest'});
+        const rect = target.getBoundingClientRect();
+        if (rect.bottom <= 0 || rect.top >= innerHeight) target.scrollIntoView({block:'nearest'});
+    }
+    function syncTab(url) {
+        const tab = url.searchParams.get('tab') === 'wishlist' ? 'wishlist' : 'collection';
+        for (const link of tabs) {
+            if (link.dataset.catalogTab === tab) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        }
+        search.form.elements.tab.value = tab;
+        search.setAttribute('aria-label', 'Search ' + tab);
+        search.placeholder = 'Search ' + tab + '…';
+        search.value = url.searchParams.get('q') || '';
     }
     function applyLayout(url) {
         if (dialog.showModal && typeof ShelfMotion !== 'undefined') {
@@ -60,46 +74,99 @@
             target.searchParams.set('from', detailOrigin());
             link.href = target;
         }
+        for (const link of root.querySelectorAll('[data-inspect][href*="?next="]')) {
+            const target = new URL(link.href);
+            target.searchParams.set('next', current());
+            link.href = target;
+        }
         for (const link of catalog.querySelectorAll('[data-page],.catalog-tools a')) {
             const target = new URL(link.href);
             target.searchParams.set('view', list ? 'list' : 'grid');
             link.href = target;
         }
     }
+    // Let a shorter result set shrink without pushing visible controls down the screen.
+    function keepControlsInPlace() {
+        const rect = catalog.querySelector('.catalog-tools').getBoundingClientRect();
+        catalog.style.minHeight = rect.bottom > 0 && rect.top < innerHeight
+            ? 'calc(100dvh - ' + Math.floor(rect.top) + 'px)' : '';
+    }
     root.querySelector('#layouts').hidden = false;
     for (const button of root.querySelectorAll('#layouts button')) {
         button.addEventListener('click', () => ShelfMotion.layout(() => {
             const url = new URL(location.href);
             url.searchParams.set('view', button.id === 'btn-list' ? 'list' : 'grid');
-            history.replaceState(null, '', url);
+            keepControlsInPlace();
+            const inSync = current() === displayed;
+            history.replaceState(history.state, '', url);
+            if (inSync) displayed = current();
             applyLayout(url);
         }, button));
     }
-    async function load(url, mode) {
+    function cancelLoad() {
         clearTimeout(debounce);
         loading?.abort();
+        loading = null;
+        results.removeAttribute('aria-busy');
+        status.textContent = '';
+    }
+    async function load(url, mode) {
+        cancelLoad();
         const controller = loading = new AbortController();
-        status.textContent = 'Loading…';
+        results.setAttribute('aria-busy', 'true');
+        if (mode !== 'back') url.hash = '';
         try {
             const response = await fetch(url, {signal:controller.signal, headers:{'X-Requested-With':'XMLHttpRequest'}});
             if (!response.ok || response.redirected) throw new Error();
-            const html = await response.text();
+            const fragment = document.createElement('template');
+            fragment.innerHTML = await response.text();
             if (controller.signal.aborted) return;
-            if (mode !== 'back') {
+            if (!fragment.content.firstElementChild?.matches('.record-card, [data-catalog-empty]')) throw new Error();
+
+            if (mode === 'back') {
+                // The layout can change while a history request is in flight.
+                url = new URL(location.href);
+            } else {
                 url.searchParams.set('view', search.form.elements.view.value);
-                history.pushState(null, '', url);
+                if (url.href !== location.href) {
+                    history.replaceState({...history.state, catalogY:scrollY}, '');
+                    history.pushState(null, '', url);
+                }
             }
-            results.innerHTML = html;
-            search.value = url.searchParams.get('q') || '';
+            keepControlsInPlace();
+            results.replaceChildren(fragment.content);
+            displayed = current();
+            syncTab(url);
             applyLayout(url);
-            status.textContent = '';
+            if (mode === 'clear') search.focus({preventScroll:true});
             if (mode === 'page') {
                 catalog.focus({preventScroll:true});
-                catalog.scrollIntoView();
+                if (catalog.getBoundingClientRect().top < 0) catalog.scrollIntoView();
             }
         } catch (error) {
-            if (!controller.signal.aborted) status.textContent = 'Couldn’t load records. Try again.';
+            if (controller.signal.aborted) return;
+            // History has already changed. Fall back to the full page for this entry.
+            if (mode === 'back') return location.reload();
+            status.textContent = 'Couldn’t load records. Try again.';
+        } finally {
+            if (loading === controller) {
+                loading = null;
+                results.removeAttribute('aria-busy');
+            }
         }
+    }
+    for (const link of tabs) {
+        link.addEventListener('click', e => {
+            if (e.defaultPrevented || e.button !== 0 || !plainClick(e)) return;
+            e.preventDefault();
+            if (link.hasAttribute('aria-current') && displayed === current()) {
+                // Also cancel an in-flight switch if the user immediately switches back.
+                cancelLoad();
+                syncTab(new URL(location.href));
+                return;
+            }
+            load(new URL(link.href), 'tab');
+        });
     }
     function filter() {
         const url = new URL(location.href);
@@ -108,18 +175,31 @@
         load(url, 'filter');
     }
     search.addEventListener('input', () => {
-        loading?.abort();
-        clearTimeout(debounce);
+        cancelLoad();
         debounce = setTimeout(filter, 300);
     });
     search.form.addEventListener('submit', e => { e.preventDefault(); filter(); });
     results.addEventListener('click', e => {
         const link = e.target.closest('[data-page]');
-        if (!link || !plainClick(e)) return;
+        if (!link || e.defaultPrevented || e.button !== 0 || !plainClick(e)) return;
         e.preventDefault();
-        load(new URL(link.href), 'page');
+        load(new URL(link.href), link.hasAttribute('data-clear-search') ? 'clear' : 'page');
     });
-    window.addEventListener('popstate', () => load(new URL(location.href), 'back'));
+    window.addEventListener('popstate', event => {
+        const url = new URL(location.href);
+        if (current() === displayed) {
+            cancelLoad();
+            syncTab(url);
+            return;
+        }
+        // Native scroll restoration runs before fetch completes. Leave room for
+        // the previous position, even when the current page has just one record.
+        if (event.state?.catalogY > scrollY) {
+            const top = catalog.getBoundingClientRect().top + scrollY;
+            catalog.style.minHeight = Math.max(0, event.state.catalogY + innerHeight - top) + 'px';
+        }
+        load(url, 'back');
+    });
     applyLayout(new URL(location.href));
     restore();
 
@@ -136,7 +216,7 @@
             confirmRemoval(false);
             field('#ask-remove').focus();
         };
-        field('#modal-edit').onclick = () => remember(origin);
+        field('#modal-edit').onclick = e => { if (plainClick(e)) remember(origin); };
     }
     function inspect(link) {
         origin = link;
@@ -186,9 +266,7 @@
         if (!link || !plainClick(e) || !dialog.showModal || typeof ShelfMotion === 'undefined') return;
         e.preventDefault();
         if (!dragging) {
-            clearTimeout(debounce);
-            loading?.abort();
-            status.textContent = '';
+            cancelLoad();
             inspect(link);
         }
     });
@@ -300,7 +378,7 @@
         else slot.before(slot.nextElementSibling);
         persist();
     });
-    if (window.Sortable) {
+    function enableDrag() {
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const sorter = Sortable.create(shelf, {
             animation:reduced.matches ? 0 : 180, handle:'.sleeve', ghostClass:'opacity-0',
@@ -321,4 +399,7 @@
         });
         reduced.addEventListener('change', e => sorter.option('animation', e.matches ? 0 : 180));
     }
+    // A slow drag library must not delay the catalog or keyboard controls.
+    if (window.Sortable) enableDrag();
+    else document.querySelector('#shelf-sortable')?.addEventListener('load', enableDrag, {once:true});
 })();

@@ -192,13 +192,13 @@
     <div id="collection" tabindex="-1" role="region" aria-label="Records">
         <div class="catalog-tools edge">
             <div class="flex">
-                <a class="divider" href="{% querystring tab='collection' q=None page=None %}#collection" {% if current_tab == 'collection' %}aria-current="page"{% endif %}><span>Collection</span></a>
-                <a class="divider" href="{% querystring tab='wishlist' q=None page=None %}#collection" {% if current_tab == 'wishlist' %}aria-current="page"{% endif %}><span>Wishlist</span></a>
+                <a data-catalog-tab="collection" class="divider" href="{% querystring tab='collection' q=None page=None %}#collection" {% if current_tab == 'collection' %}aria-current="page"{% endif %}><span>Collection</span></a>
+                <a data-catalog-tab="wishlist" class="divider" href="{% querystring tab='wishlist' q=None page=None %}#collection" {% if current_tab == 'wishlist' %}aria-current="page"{% endif %}><span>Wishlist</span></a>
             </div>
             <div class="flex items-center gap-4 mb-2">
                 <form action="#collection" role="search">
                     <input type="hidden" name="tab" value="{{ current_tab }}">
-                    <input type="hidden" name="view" value="grid">
+                    <input type="hidden" name="view" value="{% if list_view %}list{% else %}grid{% endif %}">
                     <input type="search" name="q" id="collection-search" class="w-full px-3" aria-label="Search {{ current_tab }}" placeholder="Search {{ current_tab }}…" value="{{ search_query }}">
                 </form>
                 <div class="flex" id="layouts" hidden>
@@ -208,7 +208,7 @@
             </div>
         </div>
         <p id="catalog-status" role="status"></p>
-        <div id="collection-view" class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div id="collection-view" class="{% if list_view %}flex flex-col gap-4{% else %}grid grid-cols-2 md:grid-cols-4 gap-6{% endif %}">
             {% include 'partials/profile_collection.html' %}
         </div>
     </div>
@@ -932,7 +932,7 @@
 </script>
 
 {% if request.user == profile_user and shelf_items|length > 1 %}
-<script defer src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script async id="shelf-sortable" src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 {% endif %}
 <script defer src="{% static 'js/catalog.js' %}"></script>
 {% endblock %}

@@ -22,6 +22,8 @@ class CatalogBrowserChecks(StaticLiveServerTestCase):
             CollectionItem.objects.create(record=record, user=user)
             if index < 3:
                 user.shelf.add(record)
+        empty = get_user_model().objects.create_user(username="empty", email_verified=True)
+        empty.wishlist.add(record)
         self.client.force_login(user)
         cookie = settings.SESSION_COOKIE_NAME
         subprocess.run(
@@ -29,6 +31,7 @@ class CatalogBrowserChecks(StaticLiveServerTestCase):
             env={
                 **os.environ,
                 "PROFILE_URL": self.live_server_url + reverse("profile", args=[user.username]),
+                "EMPTY_URL": self.live_server_url + reverse("profile", args=[empty.username]),
                 "COOKIE_NAME": cookie,
                 "TEST_SESSION": self.client.cookies[cookie].value,
             },

@@ -1,5 +1,5 @@
 {% load catalog %}
-<div class="record-card flex flex-col" data-record="{{ record.id }}">
+<div class="record-card flex {% if list_view %}flex-row{% else %}flex-col{% endif %}" data-record="{{ record.id }}">
     {% if item %}
         {% include 'partials/inspect_cover.html' %}
     {% else %}
