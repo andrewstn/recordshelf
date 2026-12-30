@@ -6,7 +6,7 @@
     <meta name="description" content="Check out @{{ profile_user.username }}'s vinyl collection on recordshelf.">
     <meta property="og:site_name" content="recordshelf">
     <meta property="og:type" content="profile">
-    <meta property="og:title" content="recordshelf | Find records. Share shelves. Spin your favorites.">
+    <meta property="og:title" content="recordshelf | Track records and share your shelf.">
     <meta property="og:description" content="Check out @{{ profile_user.username }}'s vinyl collection on recordshelf.">
     <meta property="og:url" content="{{ request.build_absolute_uri }}">
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% url 'profile_embed_image' profile_user.username %}?v=6">
@@ -14,7 +14,7 @@
     <meta property="og:image:height" content="1200">
     <meta property="og:image:alt" content="recordshelf logo">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="recordshelf | Find records. Share shelves. Spin your favorites.">
+    <meta name="twitter:title" content="recordshelf | Track records and share your shelf.">
     <meta name="twitter:description" content="Check out @{{ profile_user.username }}'s vinyl collection on recordshelf.">
     <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% url 'profile_embed_image' profile_user.username %}?v=6">
 {% endblock %}
