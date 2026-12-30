@@ -1,9 +1,9 @@
 {% if current_tab == 'wishlist' %}
     {% for record in wishlist_items %}
-    <div class="record-card bg-zinc-950/40 border border-zinc-900/60 rounded-xl p-4 transition-all duration-300 hover:bg-zinc-900/40 hover:border-emerald-500/20 flex flex-col group">
-        <a href="{% url 'album_detail' record.discogs_id %}" class="block mb-4 overflow-hidden rounded-lg">
+    <div class="record-card flex flex-col">
+        <a href="{% url 'album_detail' record.discogs_id %}" aria-label="{{ record.title }}" class="block mb-4 overflow-hidden rounded-lg">
             {% if record.cover_art_url %}
-                <img src="{{ record.cover_art_url }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover shadow-md card-img group-hover:scale-102 transition duration-300">
+                <img alt="{{ record.title }}" src="{{ record.cover_art_url }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover shadow-md card-img transition duration-300">
             {% else %}
                 <div class="w-full aspect-square bg-zinc-900 flex items-center justify-center text-zinc-700 card-img border border-zinc-800">No Cover</div>
             {% endif %}
@@ -40,14 +40,14 @@
         </div>
     </div>
     {% empty %}
-    <p class="text-zinc-600 col-span-full py-16 text-center border border-dashed border-zinc-900 rounded-xl text-sm">Nothing on this wantlist yet. Add records you're hunting for.</p>
+    <p class="text-zinc-600 col-span-full py-16 text-center border border-dashed border-zinc-900 rounded-xl text-sm">Nothing on this wishlist yet. Add records you're hunting for.</p>
     {% endfor %}
 {% else %}
     {% for item in full_collection %}
-    <div class="record-card bg-zinc-950/40 border border-zinc-900/60 rounded-xl p-4 transition-all duration-300 hover:bg-zinc-900/40 hover:border-emerald-500/20 flex flex-col group">
-        <a href="{% url 'album_detail' item.record.discogs_id %}" class="block mb-4 overflow-hidden rounded-lg">
+    <div class="record-card flex flex-col">
+        <a href="{% url 'album_detail' item.record.discogs_id %}" aria-label="{{ item.record.title }}" class="block mb-4 overflow-hidden rounded-lg">
             {% if item.record.cover_art_url %}
-                <img src="{{ item.record.cover_art_url }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover shadow-md card-img group-hover:scale-102 transition duration-300">
+                <img alt="{{ item.record.title }}" src="{{ item.record.cover_art_url }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover shadow-md card-img transition duration-300">
             {% else %}
                 <div class="w-full aspect-square bg-zinc-900 flex items-center justify-center text-zinc-700 card-img border border-zinc-800">No Cover</div>
             {% endif %}
@@ -76,13 +76,13 @@
                 <div class="mt-3 pt-3 border-t border-zinc-900/60 grid grid-cols-2 gap-1.5">
                     <form method="POST" action="{% url 'toggle_shelf' item.id %}" class="m-0 p-0 col-span-1">
                         {% csrf_token %}
-                        <button type="submit" class="w-full text-center text-[10px] py-1.5 rounded-sm transition cursor-pointer font-bold
+                        <button type="submit" aria-pressed="{% if item.record.id in owner_shelf_record_ids %}true{% else %}false{% endif %}" class="shelf-action w-full text-center py-1.5 rounded-sm transition cursor-pointer
                             {% if item.record.id in owner_shelf_record_ids %}
                                 bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 hover:bg-zinc-900
                             {% else %}
                                 bg-zinc-950 text-zinc-500 hover:bg-zinc-900 border border-zinc-900
                             {% endif %}">
-                            {% if item.record.id in owner_shelf_record_ids %}✓ Shelved{% else %}Shelf{% endif %}
+                            {% if item.record.id in owner_shelf_record_ids %}Shelved{% else %}Shelf{% endif %}
                         </button>
                     </form>
 

@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="max-w-md mx-auto py-16">
+<div class="account shop-form max-w-md mx-auto">
     <div class="text-center mb-8">
         <h1 class="text-3xl font-black text-white mb-2">Welcome Back</h1>
         <p class="text-zinc-400">Log in to manage your shelf.</p>
     </div>
     
-    <form method="POST" class="bg-zinc-900/50 border border-zinc-800 p-8 rounded-xl shadow-xl">
+    <form method="POST" class="form-panel">
         {% csrf_token %}
         
         {% if form.errors %}
@@ -22,20 +22,20 @@
 
         <div class="space-y-5">
             <div>
-                <label class="block text-sm font-bold text-zinc-400 mb-2">Username or email</label>
-                <input type="text" name="username" autofocus required class="w-full bg-zinc-900 border border-zinc-700 rounded-md p-3 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition">
+                <label for="id_username" class="block text-sm font-bold text-zinc-400 mb-2">Username or email</label>
+                <input type="text" id="id_username" name="username" autofocus required class="w-full bg-zinc-900 border border-zinc-700 rounded-md p-3 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition">
             </div>
             
             <div>
                 <div class="flex items-center justify-between gap-3 mb-2">
-                    <label class="block text-sm font-bold text-zinc-400">Password</label>
+                    <label for="id_password" class="block text-sm font-bold text-zinc-400">Password</label>
                     <a href="{% url 'password_reset' %}" class="text-xs font-semibold text-zinc-500 hover:text-emerald-400 transition-colors">Forgot password?</a>
                 </div>
-                <input type="password" name="password" required class="w-full bg-zinc-900 border border-zinc-700 rounded-md p-3 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition">
+                <input type="password" id="id_password" name="password" required class="w-full bg-zinc-900 border border-zinc-700 rounded-md p-3 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition">
             </div>
         </div>
         
-        <button type="submit" class="w-full bg-brand text-zinc-950 py-3 rounded-md font-bold hover:bg-white transition mt-8 cursor-pointer shadow-lg shadow-brand/20">
+        <button type="submit" class="w-full bg-brand text-zinc-950 py-3 rounded-md font-bold hover:bg-white transition mt-8 cursor-pointer">
             Log In
         </button>
         

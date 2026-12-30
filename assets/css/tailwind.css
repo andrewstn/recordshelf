@@ -1,14 +1,16 @@
 @import "tailwindcss";
+@import "./shop.css";
 
 @source "../../templates";
 @source "../../collection";
 @source "../../users";
 
 @theme {
-    --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
-    --font-heading: "Space Grotesk", "Manrope", ui-sans-serif, system-ui, sans-serif;
-    --font-display: "Space Grotesk", "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Kreon";
+    --font-mono: "Kreon";
+    --font-body: "Kreon";
+    --font-heading: "Kreon";
+    --font-display: "Kreon";
     --font-weight-black: 700;
     --tracking-tight: 0;
     --tracking-tighter: 0;

@@ -1,9 +1,7 @@
 {% if onboarding_checklist %}
-<section class="max-w-5xl mx-auto mb-8 rounded-2xl border border-emerald-500/20 bg-zinc-900/80 p-4 md:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.28)]">
+<section class="checklist border-t border-zinc-500 pt-5">
     <div>
-        <p class="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-400">Getting Started</p>
-        <h2 class="mt-1 text-lg font-black text-white">Set up your shelf</h2>
-        <p class="mt-1 text-sm text-zinc-400">{{ onboarding_checklist.completed_count }} of {{ onboarding_checklist.total_count }} steps complete</p>
+        <p class="font-bold">{{ onboarding_checklist.completed_count }} of {{ onboarding_checklist.total_count }} steps complete</p>
     </div>
 
     <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-zinc-800">
@@ -17,8 +15,8 @@
                 {% if step.completed %}&#10003;{% else %}{{ forloop.counter }}{% endif %}
             </span>
             <span class="min-w-0">
-                <span class="block text-xs font-bold {% if step.completed %}text-emerald-300{% else %}text-zinc-200 group-hover:text-white{% endif %}">{{ step.title }}</span>
-                <span class="mt-0.5 block text-[11px] leading-snug text-zinc-500">{{ step.description }}</span>
+                <span class="block text-lg font-bold {% if step.completed %}text-emerald-300{% else %}text-zinc-200 group-hover:text-white{% endif %}">{{ step.title }}</span>
+                <span class="mt-0.5 block text-base leading-snug text-zinc-500">{{ step.description }}</span>
             </span>
         </a>
         {% endfor %}
