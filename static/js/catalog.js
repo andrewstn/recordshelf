@@ -17,15 +17,21 @@
     function detailOrigin() {
         const url = new URL(location.href);
         url.searchParams.delete('from');
+        url.searchParams.delete('catalog');
         return url.pathname + url.search;
     }
     const plainClick = e => !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
 
-    function remember(cover) {
+    function remember(cover, source = cover) {
         const rail = cover.matches('.sleeve');
         const cards = [...root.querySelectorAll(rail ? '.sleeve' : '.card-cover')];
-        const data = {rail, id: cover.closest('[data-record]').dataset.record,
-            index: cards.indexOf(cover), y: scrollY, path: location.pathname, tab: search.form.elements.tab.value};
+        const card = cover.closest('.record-card') || cover;
+        const data = {
+            path: detailOrigin(), rail, index: cards.indexOf(cover),
+            id: cover.closest('[data-record]').dataset.record,
+            offset: cover.getBoundingClientRect().top,
+            link: [...card.querySelectorAll('a')].indexOf(source),
+        };
         try { sessionStorage.setItem('catalog-return', JSON.stringify(data)); } catch {}
     }
     function restore() {
@@ -34,15 +40,38 @@
             data = JSON.parse(sessionStorage.getItem('catalog-return'));
             sessionStorage.removeItem('catalog-return');
         } catch { return; }
-        if (data?.path !== location.pathname || data.tab !== search.form.elements.tab.value) return;
+        if (data?.path !== detailOrigin() || !Number.isFinite(data.offset)) return;
+        if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
         const cards = [...root.querySelectorAll(data.rail ? '.sleeve' : '.card-cover')];
-        const target = cards.find(c => c.closest('[data-record]').dataset.record === data.id)
-            || cards[Math.min(data.index, cards.length - 1)] || catalog;
-        scrollTo(0, data.y);
-        target.focus({preventScroll:true});
-        const rect = target.getBoundingClientRect();
-        if (rect.bottom <= 0 || rect.top >= innerHeight) target.scrollIntoView({block:'nearest'});
+        const cover = cards.find(c => c.closest('[data-record]').dataset.record === data.id)
+            || cards[Math.min(data.index, cards.length - 1)];
+        if (!cover) {
+            catalog.focus({preventScroll:true});
+            return;
+        }
+        const source = cover.closest('.record-card')?.querySelectorAll('a')[data.link] || cover;
+        document.fonts.ready.then(() => {
+            if (!cover.isConnected || data.path !== detailOrigin()) return;
+            scrollBy(0, cover.getBoundingClientRect().top - data.offset);
+            source.focus({preventScroll:true});
+        });
     }
+    // A bfcache return keeps the original document and its native scroll position.
+    window.addEventListener('pageshow', e => {
+        if (e.persisted) {
+            try { sessionStorage.removeItem('catalog-return'); } catch {}
+        }
+    });
+    root.addEventListener('click', e => {
+        const link = e.target.closest('a');
+        if (!link || e.defaultPrevented || e.button !== 0 || !plainClick(e) || link.target) return;
+        if (link.matches('#modal-edit, #modal-title, #modal-artist, #modal-details-link')) {
+            remember(origin);
+        } else if (!link.matches('[data-inspect]')) {
+            const cover = link.closest('.record-card')?.querySelector('.card-cover');
+            if (cover) remember(cover, link);
+        }
+    });
     function syncTab(url) {
         const tab = url.searchParams.get('tab') === 'wishlist' ? 'wishlist' : 'collection';
         for (const link of tabs) {
@@ -110,20 +139,32 @@
         results.removeAttribute('aria-busy');
         status.textContent = '';
     }
-    async function load(url, mode) {
+    async function load(url, mode, removedCover) {
         cancelLoad();
         const controller = loading = new AbortController();
         results.setAttribute('aria-busy', 'true');
         if (mode !== 'back') url.hash = '';
         try {
             const response = await fetch(url, {signal:controller.signal, headers:{'X-Requested-With':'XMLHttpRequest'}});
-            if (!response.ok || response.redirected) throw new Error();
+            if (!response.ok) throw new Error();
+            if (response.redirected) {
+                // Removing the last wish on a page can clamp its page number.
+                const destination = new URL(response.url);
+                if (mode !== 'remove' || destination.origin !== location.origin ||
+                    destination.pathname !== location.pathname || destination.searchParams.get('tab') !== 'wishlist') {
+                    throw new Error();
+                }
+                url = destination;
+            }
             const fragment = document.createElement('template');
             fragment.innerHTML = await response.text();
             if (controller.signal.aborted) return;
             if (!fragment.content.firstElementChild?.matches('.record-card, [data-catalog-empty]')) throw new Error();
 
-            if (mode === 'back') {
+            if (mode === 'remove') {
+                url.searchParams.set('view', search.form.elements.view.value);
+                history.replaceState(history.state, '', url);
+            } else if (mode === 'back') {
                 // The layout can change while a history request is in flight.
                 url = new URL(location.href);
             } else {
@@ -133,11 +174,24 @@
                     history.pushState(null, '', url);
                 }
             }
+            const index = [...results.querySelectorAll('.card-cover')].indexOf(removedCover);
+            const feedback = fragment.content.querySelector('[data-wish-feedback]');
+            if (feedback) {
+                status.textContent = feedback.textContent;
+                feedback.remove();
+            }
             keepControlsInPlace();
             results.replaceChildren(fragment.content);
             displayed = current();
             syncTab(url);
             applyLayout(url);
+            if (mode === 'remove') {
+                const covers = results.querySelectorAll('.card-cover');
+                const next = covers[Math.min(index, covers.length - 1)] || catalog;
+                next.focus({preventScroll:true});
+                const rect = next.getBoundingClientRect();
+                if (rect.bottom <= 0 || rect.top >= innerHeight) next.scrollIntoView({block:'nearest'});
+            }
             if (mode === 'clear') search.focus({preventScroll:true});
             if (mode === 'page') {
                 catalog.focus({preventScroll:true});
@@ -145,6 +199,10 @@
             }
         } catch (error) {
             if (controller.signal.aborted) return;
+            if (mode === 'remove') {
+                remember(removedCover);
+                return location.replace(current());
+            }
             // History has already changed. Fall back to the full page for this entry.
             if (mode === 'back') return location.reload();
             status.textContent = 'Couldn’t load records. Try again.';
@@ -216,7 +274,6 @@
             confirmRemoval(false);
             field('#ask-remove').focus();
         };
-        field('#modal-edit').onclick = e => { if (plainClick(e)) remember(origin); };
     }
     function inspect(link) {
         origin = link;
@@ -295,7 +352,7 @@
         if (root.hasAttribute('aria-busy')) return;
         root.setAttribute('aria-busy','true');
         try {
-            // Follow the successful POST with one full GET, keeping Django messages intact.
+            // Never replay the POST if refreshing the result fails.
             const response = await fetch(form.action, {
                 method:'POST', body, headers:{'X-Requested-With':'XMLHttpRequest'}, redirect:'manual',
             });
@@ -306,6 +363,12 @@
             const result = await response.json();
             if (!response.ok || result.status !== 'success') {
                 alert.textContent = result.message || 'Couldn’t save that change. Try again.';
+                return;
+            }
+            if (form.hasAttribute('data-remove-wish')) {
+                if (cover.isConnected && current() === displayed && !loading) {
+                    await load(new URL(location.href), 'remove', cover);
+                }
                 return;
             }
             remember(cover);

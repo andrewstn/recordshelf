@@ -80,9 +80,11 @@
                     <div class="bg-zinc-950 border border-zinc-900 px-3 py-1.5 rounded-md text-zinc-400">
                         <span class="text-white font-bold">{{ total_records }}</span> record{{ total_records|pluralize }}
                     </div>
+                    {% with followers=profile_user.followers.count %}
                     <a href="{% url 'followers_list' profile_user.username %}" class="bg-zinc-950 border border-zinc-900 px-3 py-1.5 rounded-md text-zinc-400 hover:border-emerald-500/30 hover:text-emerald-400 transition flex items-center gap-1">
-                        <span class="text-white font-bold">{{ profile_user.followers.count }}</span> follower{{ profile_user.followers.count|pluralize }}
+                        <span class="text-white font-bold">{{ followers }}</span> follower{{ followers|pluralize }}
                     </a>
+                    {% endwith %}
                     <a href="{% url 'following_list' profile_user.username %}" class="bg-zinc-950 border border-zinc-900 px-3 py-1.5 rounded-md text-zinc-400 hover:border-emerald-500/30 hover:text-emerald-400 transition flex items-center gap-1">
                         <span class="text-white font-bold">{{ profile_user.following.count }}</span> following
                     </a>
@@ -253,7 +255,7 @@
                             <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                         </div>
                         {% if favorite_item.record.cover_art_url %}
-                            <img data-share-current-image src="{% url 'share_image_proxy' %}?url={{ favorite_item.record.cover_art_url|urlencode }}" alt="{{ favorite_item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-zinc-800 shadow-lg shrink-0">
+                            <img data-share-current-image data-share-src="{% url 'share_image_proxy' %}?url={{ favorite_item.record.cover_art_url|urlencode }}" alt="{{ favorite_item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-zinc-800 shadow-lg shrink-0">
                         {% else %}
                             <span class="card-img paper"></span>
                         {% endif %}
@@ -278,7 +280,7 @@
                                 <div class="group/share-record share-record-card" data-id="{{ item.record_id }}" data-title="{{ item.record.title }}" data-artist="{{ item.record.artist.name }}">
                                     <div data-share-record-art class="relative aspect-square rounded-xl border border-zinc-800/80 bg-zinc-900 shadow-[0_18px_35px_rgba(0,0,0,0.45)] overflow-hidden">
                                         {% if item.record.cover_art_url %}
-                                            <img src="{% url 'share_image_proxy' %}?url={{ item.record.cover_art_url|urlencode }}" alt="{{ item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover">
+                                            <img data-share-src="{% url 'share_image_proxy' %}?url={{ item.record.cover_art_url|urlencode }}" alt="{{ item.record.title }}" crossorigin="anonymous" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover">
                                         {% else %}
                                             <span class="card-img paper"></span>
                                         {% endif %}
@@ -356,7 +358,15 @@
             window.scrollTo(0, lockedScrollY);
         }
 
+        function loadShareImages() {
+            for (const image of shareCard.querySelectorAll('img[data-share-src]')) {
+                image.src = image.dataset.shareSrc;
+                image.removeAttribute('data-share-src');
+            }
+        }
+
         function enterShareMode() {
+            loadShareImages();
             document.body.classList.add('share-shelf-active');
             shareStage.classList.remove('hidden');
             lockScroll();
@@ -393,30 +403,6 @@
                     }
                 }, 'image/png', 0.96);
             });
-        }
-
-        function loadCanvasImage(source) {
-            return new Promise((resolve) => {
-                if (!source) {
-                    resolve(null);
-                    return;
-                }
-
-                const image = new Image();
-                image.crossOrigin = 'anonymous';
-                image.onload = () => resolve(image);
-                image.onerror = () => resolve(null);
-                image.src = source;
-            });
-        }
-
-        async function loadShareImage(image) {
-            if (!image) {
-                return null;
-            }
-
-            const source = image.currentSrc || image.src;
-            return await loadCanvasImage(source);
         }
 
         function roundedRectPath(context, x, y, width, height, radius) {
@@ -546,23 +532,17 @@
         }
 
         async function waitForShareImages() {
-            const images = Array.from(shareCard.querySelectorAll('img'));
-            await Promise.all(images.map(async (image) => {
-                if (image.complete && image.naturalWidth > 0) {
-                    return;
+            loadShareImages();
+            await Promise.all(Array.from(shareCard.querySelectorAll('img'), async image => {
+                if (!image.complete) {
+                    await new Promise(resolve => {
+                        image.addEventListener('load', resolve, {once:true});
+                        image.addEventListener('error', resolve, {once:true});
+                    });
                 }
-                if (image.decode) {
-                    try {
-                        await image.decode();
-                        return;
-                    } catch (error) {
-                        return;
-                    }
+                if (image.naturalWidth && image.decode) {
+                    try { await image.decode(); } catch { /* Use the paper fallback below. */ }
                 }
-                await new Promise((resolve) => {
-                    image.addEventListener('load', resolve, { once: true });
-                    image.addEventListener('error', resolve, { once: true });
-                });
             }));
         }
 
@@ -662,9 +642,8 @@
             context.restore();
         }
 
-        async function drawDomImage(context, imageElement, rect, radius) {
-            const image = await loadShareImage(imageElement);
-            drawImageCover(context, image, rect.left, rect.top, rect.width, rect.height, radius);
+        function drawDomImage(context, image, rect, radius) {
+            drawImageCover(context, image?.naturalWidth ? image : null, rect.left, rect.top, rect.width, rect.height, radius);
         }
 
         function drawCardBase(context, width, height) {
@@ -705,7 +684,7 @@
             const profileImageElement = shareCard.querySelector('[data-share-profile-image]');
             const profileFallback = shareCard.querySelector('[data-share-profile-fallback]');
             const profileRect = relativeRect(profileImageElement || profileFallback, cardRect);
-            const profileImage = await loadShareImage(profileImageElement);
+            const profileImage = profileImageElement?.naturalWidth ? profileImageElement : null;
 
             if (profileRect) {
                 drawCircleImage(context, profileImage, profileRect.left, profileRect.top, profileRect.width);
@@ -757,7 +736,7 @@
                 const currentImageElement = currentSpin.querySelector('[data-share-current-image]');
                 const currentImageRect = relativeRect(currentImageElement || currentSpin.querySelector('.paper'), cardRect);
                 if (currentImageRect) {
-                    await drawDomImage(context, currentImageElement, currentImageRect, elementRadius(currentImageElement, 8));
+                    drawDomImage(context, currentImageElement, currentImageRect, elementRadius(currentImageElement, 8));
                     strokeRoundedRect(context, currentImageRect.left, currentImageRect.top, currentImageRect.width, currentImageRect.height, elementRadius(currentImageElement, 8), 'rgba(39,39,42,0.9)', 1);
                 }
 
@@ -799,7 +778,7 @@
                 const artRadius = elementRadius(art, 12);
                 const artImage = art.querySelector('img');
 
-                await drawDomImage(context, artImage, artRect, artRadius);
+                drawDomImage(context, artImage, artRect, artRadius);
                 strokeRoundedRect(context, artRect.left, artRect.top, artRect.width, artRect.height, artRadius, 'rgba(39,39,42,0.84)', 1);
 
                 drawElementText(context, record.querySelector('[data-share-record-title]'), cardRect, { color: '#f3ead6' });

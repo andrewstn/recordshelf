@@ -1,10 +1,12 @@
 import hashlib
 import mimetypes
+from datetime import timedelta
 from io import BytesIO
 from urllib.parse import urlparse
 
 import posthog
 import requests
+from collection.services import owned_discogs_ids
 from config.analytics import posthog_distinct_id
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 from django.conf import settings
@@ -630,90 +632,75 @@ def profile_share_image(request, username):
 
 @vary_on_headers("X-Requested-With")
 def user_profile(request, username):
-    profile_user = get_object_or_404(User, username=username)
-    
-    # Check which tab is active (default is 'collection')
-    current_tab = 'wishlist' if request.GET.get('tab') == 'wishlist' else 'collection'
+    viewer = request.user
+    owner = viewer.is_authenticated and viewer.username == username
+    profile_user = viewer if owner else get_object_or_404(User, username=username)
+    partial = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+    wishes = request.GET.get('tab') == 'wishlist'
     search_query = request.GET.get('q', '').strip()
-    
-    # Fetch the standard Collection
-    full_collection = profile_user.collection.select_related('record', 'record__artist').order_by('-date_added', '-pk')
-    
-    # Fetch the new Wishlist
-    wishlist_items = profile_user.wishlist.select_related('artist').order_by('pk')
-    
-    total_records = full_collection.count()
 
-    page_obj = None
-    if current_tab == 'wishlist':
+    if wishes:
+        records = profile_user.wishlist.select_related('artist').order_by('pk')
         if search_query:
-            wishlist_items = wishlist_items.filter(
-                Q(title__icontains=search_query) | Q(artist__name__icontains=search_query)
-            )
-        paginator = Paginator(wishlist_items, 16)
-        wishlist_items = paginator.get_page(request.GET.get('page'))
-        page_obj = wishlist_items
+            records = records.filter(Q(title__icontains=search_query) | Q(artist__name__icontains=search_query))
     else:
+        records = profile_user.collection.select_related('record__artist').order_by('-date_added', '-pk')
         if search_query:
-            full_collection = full_collection.filter(
+            records = records.filter(
                 Q(record__title__icontains=search_query) | Q(record__artist__name__icontains=search_query)
             )
-        paginator = Paginator(full_collection, 16)
-        full_collection = paginator.get_page(request.GET.get('page'))
-        page_obj = full_collection
-
+    paginator = Paginator(records, 16)
+    page_obj = paginator.get_page(request.GET.get('page'))
     if 'page' in request.GET and request.GET['page'] != str(page_obj.number):
         params = request.GET.copy()
         params['page'] = page_obj.number
         return redirect(f'{request.path}?{params.urlencode()}')
 
-    profile_shelf_record_ids = list(profile_user.shelf.values_list('id', flat=True))
-    shelf_items = list(
-        profile_user.collection.filter(record_id__in=profile_shelf_record_ids).select_related('record', 'record__artist')
-    )
-    order_list = profile_user.shelf_order or []
-    shelf_items.sort(key=lambda x: order_list.index(x.record.id) if x.record.id in order_list else 999)
-    
-    favorite_item = None
-    if profile_user.favorite_record:
-        favorite_item = profile_user.collection.select_related('record', 'record__artist').filter(record=profile_user.favorite_record).first()
-        
-    user_collection_discogs_ids = []
-    user_wishlist_discogs_ids = []
-    owner_shelf_record_ids = []
-    favorite_record_id = None
-    is_following_profile = False
-    if request.user.is_authenticated:
-        user_collection_discogs_ids = [str(did) for did in request.user.collection.values_list('record__discogs_id', flat=True) if did]
-        user_wishlist_discogs_ids = [str(did) for did in request.user.wishlist.values_list('discogs_id', flat=True) if did]
-        if request.user == profile_user:
-            owner_shelf_record_ids = list(request.user.shelf.values_list('id', flat=True))
-            favorite_record_id = request.user.favorite_record_id
-        else:
-            is_following_profile = request.user.following.filter(pk=profile_user.pk).exists()
-    
     context = {
         'profile_user': profile_user,
-        'shelf_items': shelf_items,
-        'favorite_item': favorite_item,
-        'full_collection': full_collection,
-        'wishlist_items': wishlist_items,
-        'total_records': total_records,
-        'current_tab': current_tab,
+        'current_tab': 'wishlist' if wishes else 'collection',
         'list_view': request.GET.get('view') == 'list',
+        'wishlist_fragment': partial and wishes,
         'search_query': search_query,
         'page_obj': page_obj,
-        'user_collection_discogs_ids': user_collection_discogs_ids,
-        'user_wishlist_discogs_ids': user_wishlist_discogs_ids,
-        'owner_shelf_record_ids': owner_shelf_record_ids,
-        'favorite_record_id': favorite_record_id,
-        'is_following_profile': is_following_profile,
     }
-    
-    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-        return render(request, 'partials/profile_collection.html', context)
-        
-    return render(request, 'profile.html', context)
+    # Only an owner's collection inspector needs the shelf and spin flags on a fragment.
+    shelf_ids = set()
+    if not partial or (owner and not wishes):
+        shelf_ids = set(profile_user.shelf.values_list('pk', flat=True))
+    if owner:
+        context.update(owner_shelf_record_ids=shelf_ids, favorite_record_id=profile_user.favorite_record_id)
+
+    shelf_items = []
+    if not partial:
+        featured = profile_user.collection.filter(
+            record_id__in=shelf_ids | {profile_user.favorite_record_id}
+        ).select_related('record__artist')
+        by_record = {item.record_id: item for item in featured}
+        shelf_items = [item for pk, item in by_record.items() if pk in shelf_ids]
+        order = profile_user.shelf_order or []
+        shelf_items.sort(key=lambda item: order.index(item.record_id) if item.record_id in order else len(order))
+        context.update(
+            shelf_items=shelf_items,
+            favorite_item=by_record.get(profile_user.favorite_record_id),
+            total_records=profile_user.collection.count() if wishes or search_query else paginator.count,
+            is_following_profile=viewer.is_authenticated and not owner and viewer.following.filter(pk=profile_user.pk).exists(),
+        )
+
+    # Membership belongs to the viewer, and is needed only for visible actions.
+    if owner and wishes:
+        ids = [record.discogs_id for record in page_obj if record.discogs_id]
+        context['user_collection_discogs_ids'] = owned_discogs_ids(viewer, ids)
+    elif viewer.is_authenticated and not owner:
+        ids = {item.record.discogs_id for item in shelf_items if item.record.discogs_id}
+        if not wishes:
+            ids.update(item.record.discogs_id for item in page_obj if item.record.discogs_id)
+        context['user_collection_discogs_ids'] = owned_discogs_ids(viewer, ids)
+        context['user_wishlist_discogs_ids'] = set(viewer.wishlist.filter(
+            discogs_id__in=ids
+        ).values_list('discogs_id', flat=True))
+
+    return render(request, 'partials/profile_collection.html' if partial else 'profile.html', context)
 
 @login_required
 def edit_profile(request):
@@ -833,31 +820,39 @@ def toggle_follow(request, username):
         username=username,
     )
 
+def group_activities(activities):
+    """Group adjacent actions only, bounded by the newest timestamp in each group."""
+    groups = []
+    for activity in activities:
+        first = groups[-1][0] if groups else None
+        if (not first or first.user_id != activity.user_id or first.activity_type != activity.activity_type
+                or first.created_at - activity.created_at > timedelta(minutes=5)
+                or timezone.localdate(first.created_at) != timezone.localdate(activity.created_at)):
+            groups.append([])
+        groups[-1].append(activity)
+    return groups
+
+
 def social_feed(request):
     """Displays a chronological feed. Personalized for users, global for guests."""
-    
+    activities = Activity.objects.select_related('user', 'record__artist')
     if request.user.is_authenticated:
-        # Personalized Feed
-        users_to_show = list(request.user.following.all())
-        users_to_show.append(request.user)
-        activities = Activity.objects.filter(user__in=users_to_show).select_related(
-            'user', 'record', 'record__artist'
-        )[:50]
+        following = request.user.following.values('pk')
+        activities = activities.filter(Q(user=request.user) | Q(user_id__in=following))
         feed_title = "Activity Feed"
         feed_subtitle = "Latest updates from you and the people you follow."
     else:
-        # Global Feed for Guests
-        activities = Activity.objects.all().select_related(
-            'user', 'record', 'record__artist'
-        )[:50]
         feed_title = "Global Activity"
         feed_subtitle = "See recent activity from collectors."
-        
+
+    activities = activities[:50]
     return render(request, 'feed.html', {
         'activities': activities,
+        'groups': group_activities(activities),
         'feed_title': feed_title,
-        'feed_subtitle': feed_subtitle
+        'feed_subtitle': feed_subtitle,
     })
+
 
 
 def user_directory(request):

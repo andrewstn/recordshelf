@@ -118,6 +118,40 @@ class CatalogTests(TestCase):
         client.force_login(self.host)
         self.assertEqual(client.post(reverse("remove_item", args=[self.copy.pk])).status_code, 403)
 
+    def test_wishlist_distinguishes_owned_and_unowned_records(self):
+        self.client.force_login(self.host)
+        other = Record.objects.create(title="Nurture", artist=self.artist, discogs_id="913")
+        self.host.wishlist.add(self.record, other)
+        self.host.shelf.add(self.record)
+        for view in ("grid", "list"):
+            for headers in ({}, {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}):
+                with self.subTest(view=view, headers=headers):
+                    params = {"tab": "wishlist", "view": view}
+                    response = self.client.get(self.profile, params, **headers)
+                    self.assertContains(response, "In your collection", count=1)
+                    self.assertContains(response, ">Add to collection</button>", count=1)
+                    self.assertContains(response, ">Remove from wishlist</button>", count=2)
+                    response = self.client.get(self.profile, dict(params, q="Worlds"), **headers)
+                    self.assertNotContains(response, f'action="{reverse("add_record")}"')
+                    self.assertContains(response, "In your collection")
+                    self.assertContains(response, f'action="{reverse("toggle_wishlist")}"')
+        self.client.post(reverse("toggle_wishlist"), {"discogs_id": "912"})
+        self.assertFalse(self.host.wishlist.filter(pk=self.record.pk).exists())
+        self.assertTrue(self.host.shelf.filter(pk=self.record.pk).exists())
+        self.assertEqual(self.host.collection.get(record=self.record).rating, 4)
+
+    def test_ownership_label_and_wishlist_controls_are_private_to_owner(self):
+        self.host.wishlist.add(self.record)
+        for user in (None, self.visitor):
+            if user:
+                self.client.force_login(user)
+            response = self.client.get(self.profile, {"tab": "wishlist"},
+                                       HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+            self.assertContains(response, "Worlds")
+            self.assertNotContains(response, "In your collection")
+            self.assertNotContains(response, "Remove from wishlist")
+            self.assertNotContains(response, "Add to collection")
+
     def test_wishlist_uses_explicit_return_and_clamps_last_page(self):
         self.client.force_login(self.host)
         self.host.wishlist.add(self.record)
@@ -251,3 +285,68 @@ class CatalogTests(TestCase):
         response = self.client.get(reverse("feed"))
         self.assertContains(response, 'class="activity-group"', count=4)
         self.assertContains(response, 'class="spin-title', count=5)
+
+    @patch("collection.views.fetch_discogs_master")
+    @patch("collection.views.get_spotify_album_id", return_value=(None, "lookup_disabled"))
+    @patch("collection.views.fetch_discogs_artist", return_value={"name": "Porter Robinson"})
+    @patch("collection.views.fetch_discogs_artist_releases", return_value=([], {}))
+    def test_detail_chain_preserves_one_validated_catalog_origin(self, releases, artist, spotify, master):
+        master.return_value = {"title": "Worlds", "artists": [{"id": 123, "name": "Porter Robinson"}]}
+        start = reverse("profile", args=["andrew"], query={
+            "tab": "wishlist", "page": 2, "view": "list", "q": "Earth + Wind & Fire #é",
+        })
+        album = self.client.get(self.album, {"from": start})
+        artist_link = next(link for link in links(album) if "/artist/" in link)
+        self.assertEqual(parse_qs(urlsplit(artist_link).query), {"from": [self.album], "catalog": [start]})
+        back = next(link for link in links(self.client.get(artist_link)) if link.startswith(self.album))
+        self.assertEqual(parse_qs(urlsplit(back).query), {"from": [start]})
+        restored = self.client.get(back)
+        self.assertIn(start, links(restored))
+        self.assertIn(artist_link, links(restored))
+        artist_url = reverse("artist_detail", args=[123])
+        for bad in ("//evil.example/", "/collection/add/", "/%2Fexample/", self.album, "https://example.com"):
+            response = self.client.get(artist_url, {"from": self.album, "catalog": bad})
+            self.assertIn(self.album, links(response))
+            self.assertFalse(any(link.startswith(self.album + "?from=") for link in links(response)))
+
+    def test_fragment_uses_only_displayed_memberships_and_keeps_inspector_flags(self):
+        self.host.shelf.add(self.record)
+        self.host.favorite_record = self.record
+        self.host.save(update_fields=["favorite_record"])
+        self.client.force_login(self.host)
+        with self.assertNumQueries(5):
+            fragment = self.client.get(self.profile, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertContains(fragment, 'data-shelved="true"')
+        self.assertContains(fragment, 'data-spinning="true"')
+        self.assertNotIn("shelf_items", fragment.context)
+        self.client.force_login(self.visitor)
+        CollectionItem.objects.create(user=self.visitor, record=self.record)
+        extra = Record.objects.create(title="Elsewhere", artist=self.artist, discogs_id="913")
+        self.visitor.wishlist.add(self.record, extra)
+        page = self.client.get(self.profile, {"q": "missing"})
+        self.assertContains(page, 'data-owned="true"')
+        self.assertContains(page, 'data-wanted="true"')
+        self.assertEqual(page.context["user_wishlist_discogs_ids"], {"912"})
+        fragment = self.client.get(self.profile, {"q": "missing"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertFalse(fragment.context["user_wishlist_discogs_ids"])
+
+    def test_feed_respects_action_order_and_five_minute_window(self):
+        now = timezone.now().replace(hour=12)
+        for minutes, action in [(0, "ADD"), (5, "ADD"), (6, "ADD"), (7, "SHELF"), (8, "ADD")]:
+            entry = Activity.objects.create(user=self.host, record=self.record, activity_type=action)
+            Activity.objects.filter(pk=entry.pk).update(created_at=now - timedelta(minutes=minutes))
+        feed = self.client.get(reverse("feed"))
+        self.assertContains(feed, 'class="activity-group"', count=4)
+        self.assertContains(feed, "added 2 records to their collection", count=1)
+        self.assertContains(feed, '<time class="sr-only"', count=5)
+        self.assertEqual([a.pk for group in feed.context["groups"] for a in group],
+                         list(Activity.objects.values_list("pk", flat=True)))
+
+    @patch("collection.views.search_discogs")
+    def test_ranking_help_and_viewer_status(self, search):
+        self.client.force_login(self.host)
+        for sort, pages in [("relevance", 3), ("popularity", 1), ("popularity", 2)]:
+            search.return_value = ([{"id": 912, "title": "Worlds"}], {"page": 1, "pages": pages})
+            response = self.client.get(reverse("search"), {"q": "Worlds", "sort": sort})
+            self.assertContains(response, "In your collection")
+            self.assertContains(response, "Most Collected ranks", count=int(sort == "popularity" and pages > 1))

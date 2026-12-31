@@ -2,6 +2,14 @@ from .models import Record, CollectionItem, Artist
 from .discogs import fetch_discogs_master
 from .utils import clean_artist_name
 
+
+def owned_discogs_ids(viewer, ids):
+    """Look up ownership for just the Discogs masters shown on this page."""
+    if not viewer.is_authenticated:
+        return set()
+    return set(viewer.collection.filter(record__discogs_id__in=ids).values_list('record__discogs_id', flat=True))
+
+
 def get_or_create_record(discogs_id):
     """Safely fetches or creates a fully populated Record from Discogs."""
     # Check if we already have it in the local database

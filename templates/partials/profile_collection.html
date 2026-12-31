@@ -28,3 +28,6 @@
     {% endif %}
 </div>
 {% endif %}
+{% if wishlist_fragment and messages %}
+    <span hidden data-wish-feedback>{% for message in messages %}{{ message }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+{% endif %}

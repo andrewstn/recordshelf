@@ -10,7 +10,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from collection.spotify import get_spotify_album_id
 from .discogs import search_discogs, fetch_discogs_master, fetch_discogs_artist, fetch_discogs_artist_releases, search_discogs_artist
 from .ratelimit import is_rate_limited, rate_limited_response
-from .services import add_record_to_collection, get_or_create_record
+from .services import add_record_to_collection, get_or_create_record, owned_discogs_ids
 from .models import Artist, CollectionItem, Record
 from .forms import CollectionItemForm
 import json
@@ -28,7 +28,7 @@ SPOTIFY_ALBUM_OVERRIDES = {
 }
 
 def catalog_response(request, destination, fallback=None):
-    # The enhanced profile reloads once to get fresh state and Django messages.
+    # The enhanced profile fetches fresh state and Django messages after saving.
     # Keep redirects for ordinary form submissions and no-script management.
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'status': 'success'})
@@ -178,10 +178,9 @@ def search_page(request):
             collection_count=Count('collected_by')
         ).order_by('-collection_count')[:12]
         
-    user_collection_ids = []
-    if request.user.is_authenticated:
-        user_collection_ids = [str(did) for did in request.user.collection.values_list('record__discogs_id', flat=True) if did]
-        
+    ids = ([item['id'] for item in results if item.get('id')] if query else
+           [record.discogs_id for record in popular_records if record.discogs_id])
+    user_collection_ids = owned_discogs_ids(request.user, ids)
     return render(request, 'search.html', {
         'query': query,
         'results': results,
@@ -303,16 +302,12 @@ def album_detail(request, discogs_id):
             allow_live_lookup=settings.SPOTIFY_LIVE_LOOKUP_ON_ALBUM_DETAIL,
         )
     
-    # Calculate average rating
-    average_rating = None
-    rating_count = 0
-    record = Record.objects.filter(discogs_id=discogs_id).first()
-    if record:
-        aggregation = record.collected_by.aggregate(avg_rating=Avg('rating'))
-        if aggregation['avg_rating'] is not None:
-            average_rating = round(aggregation['avg_rating'], 1)
-            rating_count = record.collected_by.filter(rating__isnull=False).count()
-        
+    ratings = CollectionItem.objects.filter(record__discogs_id=discogs_id).aggregate(
+        average=Avg('rating'), count=Count('rating')
+    )
+    average_rating = round(ratings['average'], 1) if ratings['average'] is not None else None
+    rating_count = ratings['count']
+
     with posthog.new_context():
         posthog.identify_context(posthog_distinct_id(request))
         posthog.capture('album_viewed', properties={
@@ -621,14 +616,7 @@ def artist_detail(request, artist_id):
     # Count local collectors
     collector_count = Record.objects.filter(artist=artist).aggregate(total=Count('collected_by'))['total'] or 0
 
-    user_collection_ids = []
-    if request.user.is_authenticated:
-        user_collection_ids = [
-            str(did)
-            for did in request.user.collection.values_list('record__discogs_id', flat=True)
-            if did
-        ]
-    
+    user_collection_ids = owned_discogs_ids(request.user, [item['id'] for item in releases if item.get('id')])
     context = {
         'artist': artist,
         'discogs_artist': discogs_artist,

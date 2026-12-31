@@ -160,6 +160,48 @@ async function verifyTabs(browser, width) {
     await context.close();
 }
 
+async function verifyReturnAndRemoval(browser) {
+    const url = process.env.PROFILE_URL;
+    const page = await browser.newPage({viewport:{width:390,height:844}, reducedMotion:'reduce'});
+    page.setDefaultTimeout(5000);
+    const login = value => page.context().addCookies([{name:process.env.COOKIE_NAME, value, url:new URL(url).origin}]);
+    await login(process.env.TEST_SESSION);
+    await page.route('**/*', r => r.request().url().startsWith(new URL(url).origin + '/') ? r.continue() : r.abort());
+    const profile = url + '?tab=collection&q=Album&view=list';
+    await page.goto(profile);
+    await page.evaluate(() => document.fonts.ready);
+    const title = page.locator('.card-text a').nth(14);
+    await title.evaluate(el => el.scrollIntoView({block:'center'}));
+    const y = await page.evaluate(() => scrollY);
+    await title.press('Enter');
+    await page.click('.release a[href*="/artist/"]');
+    await page.click('.artist>.catalog-link');
+    await page.click('.release>.catalog-link');
+    await page.waitForURL(profile);
+    await page.waitForSelector('.card-text a:focus');
+    assert(await title.evaluate(el => el === document.activeElement));
+    assert(Math.abs(await page.evaluate(() => scrollY) - y) < 2);
+
+    await login(process.env.WISH_SESSION);
+    await page.goto(process.env.WISH_URL + '?tab=wishlist&q=Album&view=list&page=2');
+    let documents = 0;
+    page.on('request', r => { if (r.isNavigationRequest()) documents++; });
+    await page.click('[data-remove-wish] button');
+    await page.waitForSelector('.card-cover:focus');
+    assert.equal(documents, 0);
+    assert.equal(await page.locator('.record-card.flex-row').count(), 16);
+    assert.equal(new URL(page.url()).searchParams.get('page'), '1');
+    assert.equal(await page.inputValue('#collection-search'), 'Album');
+    assert.match(await page.innerText('#catalog-status'), /Removed .* from your wishlist/);
+
+    // A failed refresh falls back to a GET without replaying the toggle.
+    await page.route('**/wishes/?*', r => r.fulfill({status:503}), {times:1});
+    await page.locator('[data-remove-wish] button').first().click();
+    await page.waitForSelector('.responses');
+    assert.equal(await page.locator('.record-card').count(), 15);
+    await page.close();
+}
+
 async function verifyFallback(browser) {
     const page = await browser.newPage({javaScriptEnabled:false});
     await page.goto(process.env.EMPTY_URL + '?view=list');
@@ -179,5 +221,6 @@ async function verifyFallback(browser) {
         await verify(browser);
         for (const width of [390, 1440]) await verifyTabs(browser, width);
         await verifyFallback(browser);
+        await verifyReturnAndRemoval(browser);
     } finally { await browser.close(); }
 })();

@@ -111,7 +111,7 @@ const ShelfMotion = (() => {
 
 // Preserve jacket geometry and avatar initials even if an external image fails.
 function imageFallback(image) {
-    if (!(image instanceof HTMLImageElement)) return;
+    if (!(image instanceof HTMLImageElement) || image.hasAttribute('data-share-src')) return;
     if (image.closest('[data-artist-photo]')) {
         image.closest('[data-artist-photo]').remove();
     } else if (image.closest('.avatar')) {
@@ -128,3 +128,40 @@ document.addEventListener('error', e => imageFallback(e.target), true);
 for (const image of [...document.images]) {
     if (image.complete && !image.naturalWidth) imageFallback(image);
 }
+
+// Restore ordinary detail links on long browsing pages. Profile cards and
+// the moving sleeves have their own record-aware restoration in catalog.js.
+(() => {
+    const list = document.querySelector('.browse, .artist-releases, .journal, .people, .identity .spin');
+    if (!list) return;
+    const key = list.matches('.artist-releases') ? 'release-return' : 'browse-return';
+    const page = () => {
+        const url = new URL(location.href);
+        url.searchParams.delete('from');
+        url.searchParams.delete('catalog');
+        return url.pathname + url.search;
+    };
+    const matches = path => [...list.querySelectorAll('a[href*="?from="]')].filter(a => a.pathname === path);
+    list.addEventListener('click', e => {
+        const link = e.target.closest('a[href*="?from="]');
+        if (!link || e.defaultPrevented || link.target || e.button !== 0 ||
+            e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const data = {page:page(), path:link.pathname, index:matches(link.pathname).indexOf(link),
+            top:link.getBoundingClientRect().top};
+        try { sessionStorage.setItem(key, JSON.stringify(data)); } catch {}
+    });
+    window.addEventListener('pageshow', e => {
+        let data;
+        try {
+            data = JSON.parse(sessionStorage.getItem(key));
+            if (data?.page !== page()) return;
+            sessionStorage.removeItem(key);
+        } catch { return; }
+        if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+        const link = matches(data.path)[data.index];
+        if (link) {
+            scrollBy(0, link.getBoundingClientRect().top - data.top);
+            link.focus({preventScroll:true});
+        }
+    });
+})();

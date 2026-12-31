@@ -22,54 +22,43 @@
 
     <!-- Activity Feed Loop -->
     <div class="space-y-6">
-        {% for activity in activities %}
-            {% ifchanged activity.user_id activity.created_at|date:"Y-m-d" %}
-                {% if not forloop.first %}</div></article>{% endif %}
-                <article class="activity-group">
-                    <a href="{% url 'profile' activity.user.username %}">
-                        {% include 'partials/avatar.html' with person=activity.user %}
-                    </a>
-                    <div class="min-w-0">
-                    <a href="{% url 'profile' activity.user.username %}" class="font-bold hover:text-brand">@{{ activity.user.username }}</a>
-            {% endifchanged %}
-                    <p class="text-zinc-300 mt-3 mb-2">
-                        <!-- Color code the action -->
-                        <span class="text-zinc-500">
-                            {% if activity.activity_type == 'FAVORITE' %}
-                                <span class="text-emerald-400">set a new Current Spin</span>
-                            {% elif activity.activity_type == 'SHELF' %}
-                                <span class="text-brand">shelved a record</span>
-                            {% elif activity.activity_type == 'WISHLIST' %}
-                                <span class="text-purple-400">added to their wishlist</span>
-                            {% else %}
-                                added to their collection
-                            {% endif %}
-                        </span>
-                        
-                        <!-- Time ago -->
-                        <time class="text-zinc-600 text-sm block" datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|naturaltime }}</time>
-                    </p>
-
-                    <!-- The Record That Was Actioned -->
-                    <div class="flex items-center gap-4 bg-zinc-950/50 p-3 rounded-lg border border-zinc-800/50 hover:border-zinc-700 transition group w-full max-w-full">
-                        <a href="{% detail_url 'album_detail' activity.record.discogs_id %}" class="shrink-0 block mini-art" aria-label="{{ activity.record.title }}">
-                            {% include 'partials/art.html' with record=activity.record %}
-                        </a>
-                        
-                        <div class="min-w-0 overflow-hidden pr-4">
-                            <a href="{% detail_url 'album_detail' activity.record.discogs_id %}" class="block min-w-0">
-                                <h4 class="spin-title text-md font-bold text-white leading-tight group-hover:text-brand transition" title="{{ activity.record.title }}">
-                                    {{ activity.record.title }}
-                                </h4>
+        {% for group in groups %}
+            {% with first=group.0 count=group|length %}
+            <article class="activity-group">
+                <a href="{% url 'profile' first.user.username %}">
+                    {% include 'partials/avatar.html' with person=first.user %}
+                </a>
+                <div class="min-w-0">
+                    <h2 class="activity-heading">
+                        <a href="{% url 'profile' first.user.username %}" class="font-bold hover:text-brand">@{{ first.user.username }}</a>
+                        {% if first.activity_type == 'FAVORITE' %}
+                            {% if count == 1 %}set a new current spin{% else %}changed their current spin {{ count }} times{% endif %}
+                        {% elif first.activity_type == 'SHELF' %}
+                            shelved {{ count }} record{{ count|pluralize }}
+                        {% elif first.activity_type == 'WISHLIST' %}
+                            added {{ count }} record{{ count|pluralize }} to their wishlist
+                        {% else %}
+                            added {{ count }} record{{ count|pluralize }} to their collection
+                        {% endif %}
+                    </h2>
+                    <time class="text-zinc-400 text-sm" datetime="{{ first.created_at|date:'c' }}">{{ first.created_at|naturaltime }}</time>
+                    <ul>
+                    {% for activity in group %}
+                        <li class="flex items-center gap-3 mt-3">
+                            <a href="{% detail_url 'album_detail' activity.record.discogs_id %}" class="mini-art" aria-label="{{ activity.record.title }}">
+                                {% include 'partials/art.html' with record=activity.record row_group=forloop.parentloop.counter %}
                             </a>
-                            {% if activity.record.artist.discogs_id %}
-                                <a href="{% detail_url 'artist_detail' activity.record.artist.discogs_id %}" class="text-sm text-zinc-400 truncate hover:text-brand transition block">{{ activity.record.artist.name }}</a>
-                            {% else %}
-                                <a href="{% detail_url 'sync_artist' activity.record.artist.id %}" class="text-sm text-zinc-400 truncate hover:text-brand transition block" title="Sync this artist from Discogs">{{ activity.record.artist.name }}</a>
-                            {% endif %}
-                        </div>
-                    </div>
-            {% if forloop.last %}</div></article>{% endif %}
+                            <div class="min-w-0">
+                                <a href="{% detail_url 'album_detail' activity.record.discogs_id %}" class="spin-title block font-bold leading-tight hover:text-brand">{{ activity.record.title }}</a>
+                                <a href="{% if activity.record.artist.discogs_id %}{% detail_url 'artist_detail' activity.record.artist.discogs_id %}{% else %}{% detail_url 'sync_artist' activity.record.artist.id %}{% endif %}" class="text-zinc-400 hover:text-brand">{{ activity.record.artist.name }}</a>
+                                <time class="sr-only" datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"F j, Y, H:i:s T" }}</time>
+                            </div>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                </div>
+            </article>
+            {% endwith %}
         {% empty %}
             <!-- Empty State -->
             <div class="text-center bg-zinc-900/30 border border-zinc-800 border-dashed rounded-2xl p-16">

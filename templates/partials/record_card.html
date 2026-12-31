@@ -16,18 +16,22 @@
             <p class="copy-details">{{ item.variant_description|default:"" }}{% if item.variant_description and item.rating %} · {% endif %}{% if item.rating %}★ {{ item.rating }}/5{% endif %}</p>
         {% endif %}
         {% if not item and request.user == profile_user %}
-            <div class="mt-auto pt-3 grid grid-cols-2 gap-2">
-                <form method="post" action="{% url 'add_record' %}">
+            <div class="wish-actions mt-auto pt-3 grid grid-cols-1 gap-2">
+                {% if record.discogs_id|stringformat:'s' in user_collection_discogs_ids %}
+                    <p class="text-emerald-400 text-sm text-center py-3 font-bold">In your collection</p>
+                {% else %}
+                    <form method="post" action="{% url 'add_record' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="w-full text-emerald-400 border border-zinc-800">Add to collection</button>
+                    </form>
+                {% endif %}
+                <form data-remove-wish method="post" action="{% url 'toggle_wishlist' %}">
                     {% csrf_token %}
                     <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button class="w-full text-emerald-400 border border-zinc-800">Add to collection</button>
-                </form>
-                <form method="post" action="{% url 'toggle_wishlist' %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="discogs_id" value="{{ record.discogs_id }}">
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button class="w-full warning border border-zinc-800">Remove</button>
+                    <button class="w-full warning" aria-label="Remove from wishlist — {{ record.title }}">Remove from wishlist</button>
                 </form>
             </div>
         {% endif %}

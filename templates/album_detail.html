@@ -26,10 +26,7 @@
                     {% if user.is_authenticated %}
                         
                         {% if in_collection %}
-                            <button disabled class="w-full bg-zinc-900/50 text-zinc-500 font-semibold py-3.5 rounded-md cursor-not-allowed border border-zinc-800/50 flex items-center justify-center gap-2">
-                                <svg class="w-5 h-5 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                In Your Collection
-                            </button>
+                            <p class="mt-auto text-emerald-400 font-bold py-3">In your collection</p>
                         {% else %}
                             <form method="POST" action="{% url 'add_record' %}" class="m-0">
                                 {% csrf_token %}
@@ -84,22 +81,13 @@
                     {% endfor %}
                 </p>
                 
-                <div class="flex flex-wrap gap-2 text-xs font-semibold tracking-wide">
-                    <span class="inline-flex items-center rounded-full bg-zinc-800/80 px-3 py-1 text-zinc-300 ring-1 ring-inset ring-zinc-700/50">
-                        Released: {{ album.year|default:"Unknown" }}
-                    </span>
-                    {% if album.genres %}
-                        <span class="inline-flex items-center rounded-full bg-zinc-800/80 px-3 py-1 text-zinc-300 ring-1 ring-inset ring-zinc-700/50">
-                            {{ album.genres.0 }}
-                        </span>
-                    {% endif %}
+                <p class="release-meta">
+                    {% if album.year and album.year != '0' %}<span>{{ album.year }}</span>{% endif %}
+                    {% if album.genres %}<span>{{ album.genres|join:", " }}</span>{% endif %}
                     {% if average_rating %}
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-950/40 px-3 py-1 text-emerald-400 ring-1 ring-inset ring-emerald-800/50">
-                            <span>★ {{ average_rating|floatformat:1 }}</span>
-                            <span class="text-[10px] text-emerald-500/70 border-l border-emerald-800/50 pl-1.5 py-0.5">({{ rating_count }} rating{{ rating_count|pluralize }})</span>
-                        </span>
+                        <span><strong>★ {{ average_rating|floatformat:1 }}</strong> ({{ rating_count }} rating{{ rating_count|pluralize }})</span>
                     {% endif %}
-                </div>
+                </p>
             </div>
 
             {% if spotify_id or user.is_staff %}

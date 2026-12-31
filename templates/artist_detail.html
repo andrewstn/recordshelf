@@ -38,7 +38,7 @@
                             <div class="catalog-entry flex flex-col">
                                 <a href="{% detail_url 'album_detail' item.id %}" class="block mb-4">
                                     {% if item.cover_image and "spacer.gif" not in item.cover_image %}
-                                        <img src="{{ item.cover_image }}" alt="{{ item.title }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover rounded-md shadow-lg hover:opacity-80 transition">
+                                        <img width="300" height="300" {% if forloop.counter > 4 %}loading="lazy" {% endif %}src="{{ item.cover_image }}" alt="{{ item.title }}" referrerpolicy="no-referrer" class="w-full aspect-square object-cover rounded-md shadow-lg hover:opacity-80 transition">
                                     {% else %}
                                         <span class="paper card-img" role="img" aria-label="Artwork unavailable"></span>
                                     {% endif %}
@@ -51,10 +51,7 @@
 
                                 {% if user.is_authenticated %}
                                     {% if item.id|stringformat:"s" in user_collection_ids %}
-                                        <button disabled class="mt-auto w-full bg-zinc-900/50 text-zinc-500 font-semibold py-2 rounded-md cursor-not-allowed border border-zinc-800 flex items-center justify-center gap-2 text-sm">
-                                            <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                            In Collection
-                                        </button>
+                                        <p class="mt-auto text-emerald-400 font-bold py-3">In your collection</p>
                                     {% else %}
                                         <form method="POST" action="{% url 'add_record' %}" class="mt-auto">
                                             {% csrf_token %}
@@ -67,7 +64,7 @@
                                     {% endif %}
                                 {% else %}
                                     {% url 'album_detail' item.id as selected_album %}
-                                    <a href="{% url 'login' %}?next={{ selected_album|urlencode }}" class="mt-auto block text-center w-full bg-zinc-800 text-zinc-400 font-semibold py-2 rounded-md transition text-sm">Log in to save</a>
+                                    <a href="{% url 'login' %}?next={{ selected_album|urlencode }}" class="save-link mt-auto">Log in to save</a>
                                 {% endif %}
                             </div>
                         {% endfor %}
